@@ -525,14 +525,136 @@
         EduQuiz AI &bull; Full-Stack Interactive Quiz Platform dengan Auto-PDF Generator & Google Apps Script DB
     </footer>
 
+    <!-- Simpan Kode GS dalam template tersembunyi agar aman dari parser JS di GitHub Pages -->
+    <script type="text/plain" id="raw-gs-code-template">/**
+ * BACKEND DATABASE GOOGLE SHEETS UNTUK EDUQUIZ AI
+ * Simpan kode ini di Extensions > Apps Script lalu Deploy sebagai Web App (Access: Anyone)
+ */
+
+function doGet(e) {
+  const action = (e && e.parameter && e.parameter.action) ? e.parameter.action : 'getAll';
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  initSheets(ss);
+
+  if (action === 'getAll') {
+    const quizzes = getSheetData(ss.getSheetByName('Quizzes'));
+    const questions = getSheetData(ss.getSheetByName('Questions'));
+    const recaps = getSheetData(ss.getSheetByName('Recaps'));
+
+    // Gabungkan soal ke masing-masing quiz
+    const structuredQuizzes = quizzes.map(function(q) {
+      const qList = questions
+        .filter(function(item) { return String(item.quizId) === String(q.id); })
+        .map(function(item) {
+          return {
+            id: String(item.id),
+            question: String(item.question),
+            options: [item.optA, item.optB, item.optC, item.optD],
+            correctIndex: Number(item.correctIndex)
+          };
+        });
+      return {
+        id: String(q.id),
+        title: String(q.title),
+        description: String(q.description),
+        duration: Number(q.duration) || 15,
+        questions: qList
+      };
+    });
+
+    return jsonResponse({ status: 'success', quizzes: structuredQuizzes, recaps: recaps });
+  }
+  return jsonResponse({ status: 'ok', message: 'EduQuiz GS Database Active' });
+}
+
+function doPost(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  initSheets(ss);
+  
+  try {
+    const data = JSON.parse(e.postData.contents);
+    const action = data.action;
+
+    if (action === 'syncQuizzes') {
+      const qSheet = ss.getSheetByName('Quizzes');
+      const questSheet = ss.getSheetByName('Questions');
+      
+      // Bersihkan data lama & tulis ulang state terbaru
+      qSheet.clearContents();
+      qSheet.appendRow(['id', 'title', 'description', 'duration']);
+      
+      questSheet.clearContents();
+      questSheet.appendRow(['id', 'quizId', 'question', 'optA', 'optB', 'optC', 'optD', 'correctIndex']);
+
+      (data.quizzes || []).forEach(function(quiz) {
+        qSheet.appendRow([quiz.id, quiz.title, quiz.description, quiz.duration]);
+        (quiz.questions || []).forEach(function(q) {
+          questSheet.appendRow([
+            q.id, quiz.id, q.question,
+            q.options[0], q.options[1], q.options[2], q.options[3],
+            q.correctIndex
+          ]);
+        });
+      });
+
+      return jsonResponse({ status: 'success', message: 'Data Quiz & Soal berhasil disinkronkan!' });
+    }
+
+    if (action === 'submitRecap') {
+      const rSheet = ss.getSheetByName('Recaps');
+      const r = data.recap;
+      rSheet.appendRow([
+        r.timestamp, r.studentName, r.studentClass, r.quizTitle,
+        r.correctCount, r.totalQuestions, r.score,
+        JSON.stringify(r.answersDetail || [])
+      ]);
+      return jsonResponse({ status: 'success', message: 'Nilai & analisis siswa tersimpan!' });
+    }
+
+    return jsonResponse({ status: 'error', message: 'Action tidak dikenali' });
+  } catch (err) {
+    return jsonResponse({ status: 'error', message: err.toString() });
+  }
+}
+
+function initSheets(ss) {
+  const required = {
+    'Quizzes': ['id', 'title', 'description', 'duration'],
+    'Questions': ['id', 'quizId', 'question', 'optA', 'optB', 'optC', 'optD', 'correctIndex'],
+    'Recaps': ['timestamp', 'studentName', 'studentClass', 'quizTitle', 'correctCount', 'totalQuestions', 'score', 'answersDetail']
+  };
+  Object.keys(required).forEach(function(name) {
+    let sheet = ss.getSheetByName(name);
+    if (!sheet) {
+      sheet = ss.insertSheet(name);
+      sheet.appendRow(required[name]);
+    }
+  });
+}
+
+function getSheetData(sheet) {
+  const rows = sheet.getDataRange().getValues();
+  if (rows.length <= 1) return [];
+  const headers = rows[0];
+  return rows.slice(1).map(function(row) {
+    let obj = {};
+    headers.forEach(function(h, i) { obj[h] = row[i]; });
+    return obj;
+  });
+}
+
+function jsonResponse(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}</script>
+
     <!-- ========================================================= -->
     <!-- SCRIPT LOGIKA FULL-STACK (FRONTEND + AI + GS SYNC)        -->
     <!-- ========================================================= -->
     <script>
         // --- 1. STATE & DATA INITIALIZATION ---
         const apiKey = ""; // Otomatis diisi oleh environment saat runtime
-        // Tanamkan URL Web App Google Apps Script default di sini
-        const DEFAULT_GS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbz-DEFAULT-EDUQUIZ-DB-URL/exec";
+        // Kosongkan secara default atau isi dengan URL Web App Deployment Google Apps Script Anda yang asli
+        const DEFAULT_GS_WEBAPP_URL = "";
 
         let appState = {
             quizzes: [],
@@ -571,141 +693,40 @@
             }
         ];
 
-        // Kode Google Apps Script yang ditampilkan & siap disalin
-        const GOOGLE_APPS_SCRIPT_CODE = `/**
- * BACKEND DATABASE GOOGLE SHEETS UNTUK EDUQUIZ AI
- * Simpan kode ini di Extensions > Apps Script lalu Deploy sebagai Web App (Access: Anyone)
- */
-
-function doGet(e) {
-  const action = e.parameter.action || 'getAll';
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  initSheets(ss);
-
-  if (action === 'getAll') {
-    const quizzes = getSheetData(ss.getSheetByName('Quizzes'));
-    const questions = getSheetData(ss.getSheetByName('Questions'));
-    const recaps = getSheetData(ss.getSheetByName('Recaps'));
-
-    // Gabungkan soal ke masing-masing quiz
-    const structuredQuizzes = quizzes.map(q => {
-      const qList = questions
-        .filter(item => item.quizId === q.id)
-        .map(item => ({
-          id: item.id,
-          question: item.question,
-          options: [item.optA, item.optB, item.optC, item.optD],
-          correctIndex: Number(item.correctIndex)
-        }));
-      return {
-        id: q.id,
-        title: q.title,
-        description: q.description,
-        duration: Number(q.duration),
-        questions: qList
-      };
-    });
-
-    return jsonResponse({ status: 'success', quizzes: structuredQuizzes, recaps: recaps });
-  }
-  return jsonResponse({ status: 'ok', message: 'EduQuiz GS Database Active' });
-}
-
-function doPost(e) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  initSheets(ss);
-  
-  try {
-    const data = JSON.parse(e.postData.contents);
-    const action = data.action;
-
-    if (action === 'syncQuizzes') {
-      const qSheet = ss.getSheetByName('Quizzes');
-      const questSheet = ss.getSheetByName('Questions');
-      
-      // Bersihkan data lama & tulis ulang state terbaru
-      qSheet.clearContents();
-      qSheet.appendRow(['id', 'title', 'description', 'duration']);
-      
-      questSheet.clearContents();
-      questSheet.appendRow(['id', 'quizId', 'question', 'optA', 'optB', 'optC', 'optD', 'correctIndex']);
-
-      data.quizzes.forEach(quiz => {
-        qSheet.appendRow([quiz.id, quiz.title, quiz.description, quiz.duration]);
-        (quiz.questions || []).forEach(q => {
-          questSheet.appendRow([
-            q.id, quiz.id, q.question,
-            q.options[0], q.options[1], q.options[2], q.options[3],
-            q.correctIndex
-          ]);
-        });
-      });
-
-      return jsonResponse({ status: 'success', message: 'Data Quiz & Soal berhasil disinkronkan!' });
-    }
-
-    if (action === 'submitRecap') {
-      const rSheet = ss.getSheetByName('Recaps');
-      const r = data.recap;
-      rSheet.appendRow([
-        r.timestamp, r.studentName, r.studentClass, r.quizTitle,
-        r.correctCount, r.totalQuestions, r.score,
-        JSON.stringify(r.answersDetail || [])
-      ]);
-      return jsonResponse({ status: 'success', message: 'Nilai & analisis siswa tersimpan!' });
-    }
-
-    return jsonResponse({ status: 'error', message: 'Action tidak dikenali' });
-  } catch (err) {
-    return jsonResponse({ status: 'error', message: err.toString() });
-  }
-}
-
-function initSheets(ss) {
-  const required = {
-    'Quizzes': ['id', 'title', 'description', 'duration'],
-    'Questions': ['id', 'quizId', 'question', 'optA', 'optB', 'optC', 'optD', 'correctIndex'],
-    'Recaps': ['timestamp', 'studentName', 'studentClass', 'quizTitle', 'correctCount', 'totalQuestions', 'score', 'answersDetail']
-  };
-  Object.keys(required).forEach(name => {
-    let sheet = ss.getSheetByName(name);
-    if (!sheet) {
-      sheet = ss.insertSheet(name);
-      sheet.appendRow(required[name]);
-    }
-  });
-}
-
-function getSheetData(sheet) {
-  const rows = sheet.getDataRange().getValues();
-  if (rows.length <= 1) return [];
-  const headers = rows[0];
-  return rows.slice(1).map(row => {
-    let obj = {};
-    headers.forEach((h, i) => obj[h] = row[i]);
-    return obj;
-  });
-}
-
-function jsonResponse(obj) {
-  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
-}`;
+        function getGsCodeText() {
+            const tpl = document.getElementById('raw-gs-code-template');
+            return tpl ? tpl.textContent.trim() : '';
+        }
 
         // --- 2. INISIALISASI APLIKASI ---
-        document.addEventListener('DOMContentLoaded', () => {
-            loadLocalState();
-            document.getElementById('gs-code-block').textContent = GOOGLE_APPS_SCRIPT_CODE;
-            document.getElementById('gs-webapp-url').value = appState.gsUrl;
-            updateDbBanner();
-            renderStudentQuizGrid();
-            renderAdminQuizList();
-            populateTargetQuizDropdown();
-            renderRecapTable();
+        function initApp() {
+            try {
+                loadLocalState();
+                const codeBlock = document.getElementById('gs-code-block');
+                if (codeBlock) codeBlock.textContent = getGsCodeText();
+                
+                const urlInput = document.getElementById('gs-webapp-url');
+                if (urlInput) urlInput.value = appState.gsUrl;
 
-            if (appState.gsUrl) {
-                fetchFromGoogleSheets(true);
+                updateDbBanner();
+                renderStudentQuizGrid();
+                renderAdminQuizList();
+                populateTargetQuizDropdown();
+                renderRecapTable();
+
+                if (appState.gsUrl && appState.gsUrl.startsWith('https://script.google.com/')) {
+                    fetchFromGoogleSheets(true);
+                }
+            } catch (err) {
+                console.error('Init error:', err);
             }
-        });
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
 
         function loadLocalState() {
             const savedQuizzes = localStorage.getItem('eduquiz_quizzes');
@@ -721,7 +742,8 @@ function jsonResponse(obj) {
 
         function updateDbBanner() {
             const banner = document.getElementById('student-db-banner');
-            if (!appState.gsUrl || appState.gsUrl.includes('DEFAULT-EDUQUIZ-DB-URL')) {
+            if (!banner) return;
+            if (!appState.gsUrl || !appState.gsUrl.startsWith('https://script.google.com/')) {
                 banner.classList.remove('hidden');
             } else {
                 banner.classList.add('hidden');
@@ -1172,17 +1194,17 @@ function jsonResponse(obj) {
 
         async function refreshStudentQuizzes() {
             const icon = document.getElementById('icon-refresh-student');
-            icon.classList.add('fa-spin');
+            if (icon) icon.classList.add('fa-spin');
             const targetUrl = appState.gsUrl || DEFAULT_GS_WEBAPP_URL;
-            if (targetUrl) {
+            if (targetUrl && targetUrl.startsWith('https://script.google.com/')) {
                 appState.gsUrl = targetUrl;
                 await fetchFromGoogleSheets(false);
             } else {
                 loadLocalState();
                 renderStudentQuizGrid();
-                showToast('Daftar kuis lokal diperbarui.', 'info');
+                showToast('Daftar kuis lokal diperbarui. (Hubungkan URL Apps Script di Mode Admin untuk sync cloud)', 'info');
             }
-            setTimeout(() => icon.classList.remove('fa-spin'), 500);
+            setTimeout(() => { if (icon) icon.classList.remove('fa-spin'); }, 500);
         }
 
         function renderStudentQuizGrid() {
@@ -1599,7 +1621,7 @@ function jsonResponse(obj) {
 
         function copyGsCode() {
             const textarea = document.createElement('textarea');
-            textarea.value = GOOGLE_APPS_SCRIPT_CODE;
+            textarea.value = getGsCodeText();
             document.body.appendChild(textarea);
             textarea.select();
             document.execCommand('copy');
