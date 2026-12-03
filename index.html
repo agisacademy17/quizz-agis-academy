@@ -728,6 +728,61 @@ function jsonResponse(obj) {
             }
         }
 
+        // --- 3. NAVIGASI MODE & TOAST NOTIFICATION ---
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const styles = {
+                success: 'bg-emerald-600 text-white border-emerald-700',
+                error: 'bg-rose-600 text-white border-rose-700',
+                warning: 'bg-amber-500 text-white border-amber-600',
+                info: 'bg-slate-800 text-white border-slate-900'
+            };
+
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-exclamation',
+                warning: 'fa-triangle-exclamation',
+                info: 'fa-circle-info'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium transition-all duration-300 transform translate-y-0 opacity-100 ${styles[type] || styles.info}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${message}</span>`;
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function switchAppMode(mode) {
+            const viewStudent = document.getElementById('view-student');
+            const viewAdmin = document.getElementById('view-admin');
+            const btnStudent = document.getElementById('btn-mode-student');
+            const btnAdmin = document.getElementById('btn-mode-admin');
+
+            if (mode === 'student') {
+                viewStudent.classList.remove('hidden');
+                viewAdmin.classList.add('hidden');
+
+                btnStudent.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-brand-600 shadow-sm flex items-center gap-2';
+                btnAdmin.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-2';
+
+                backToQuizList();
+            } else if (mode === 'admin') {
+                viewStudent.classList.add('hidden');
+                viewAdmin.classList.remove('hidden');
+
+                btnAdmin.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-brand-600 shadow-sm flex items-center gap-2';
+                btnStudent.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-2';
+
+                updateAdminAuthUI();
+            }
+        }
+
         function updateAdminAuthUI() {
             const loginGate = document.getElementById('admin-login-gate');
             const dashboard = document.getElementById('admin-dashboard-content');
