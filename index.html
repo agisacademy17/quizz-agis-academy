@@ -1,4 +1,578 @@
-/**
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduQuiz AI - Platform Kuis Interaktif & Auto-PDF Generator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- PDF.js untuk membaca file PDF langsung di browser -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        brand: { 50: '#eef2ff', 100: '#e0e7ff', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        .tab-active { border-bottom: 3px solid #4f46e5; color: #4f46e5; font-weight: 600; }
+        .loader {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #4f46e5;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container (Pengganti alert) -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- Navbar Utama -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-brand-600 rounded-xl flex items-center justify-center text-white font-bold text-xl shadow-md">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg text-slate-900 leading-tight">EduQuiz <span class="text-brand-600">AI</span></h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">Smart Interactive Quiz & Google Sheets DB</p>
+                </div>
+            </div>
+
+            <!-- Mode Switcher (Admin vs Siswa) -->
+            <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+                <button onclick="switchAppMode('student')" id="btn-mode-student" class="px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-brand-600 shadow-sm flex items-center gap-2">
+                    <i class="fa-solid fa-user-graduate"></i> Mode Siswa
+                </button>
+                <button onclick="switchAppMode('admin')" id="btn-mode-admin" class="px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-chalkboard-user"></i> Mode Admin
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- ========================================================= -->
+        <!-- 1. MODE SISWA                                             -->
+        <!-- ========================================================= -->
+        <section id="view-student" class="space-y-6">
+            <!-- Banner Status Database -->
+            <div id="student-db-banner" class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center justify-between gap-4 hidden">
+                <div class="flex items-center gap-3 text-amber-800 text-sm">
+                    <i class="fa-solid fa-database text-lg"></i>
+                    <span>Aplikasi berjalan dalam <b>Mode Penyimpanan Lokal (Demo)</b>. Hubungkan URL Google Apps Script di Mode Admin untuk sinkronisasi cloud.</span>
+                </div>
+            </div>
+
+            <!-- Daftar Kuis Tersedia (Landing Siswa) -->
+            <div id="student-quiz-list-container">
+                <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-900">Daftar Kuis Tersedia</h2>
+                        <p class="text-slate-500 text-sm mt-1">Pilih kuis di bawah ini dan masukkan identitas Anda untuk mulai mengerjakan.</p>
+                    </div>
+                    <button onclick="refreshStudentQuizzes()" id="btn-refresh-student" class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-sm shadow-sm transition-all inline-flex items-center gap-2 self-start sm:self-auto">
+                        <i class="fa-solid fa-rotate text-brand-600" id="icon-refresh-student"></i> Refresh Kuis
+                    </button>
+                </div>
+
+                <div id="student-quiz-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Kartu kuis dirender di sini -->
+                </div>
+            </div>
+
+            <!-- Form Identitas Sebelum Mulai Kuis -->
+            <div id="student-login-quiz" class="hidden max-w-md mx-auto bg-white rounded-2xl shadow-lg border border-slate-200 p-6 sm:p-8">
+                <button onclick="backToQuizList()" class="text-sm text-slate-500 hover:text-brand-600 mb-4 inline-flex items-center gap-1">
+                    <i class="fa-solid fa-arrow-left"></i> Kembali ke daftar kuis
+                </button>
+                <div class="w-12 h-12 bg-brand-100 text-brand-600 rounded-2xl flex items-center justify-center text-xl mb-4">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                </div>
+                <h3 id="selected-quiz-title" class="text-xl font-bold text-slate-900">Judul Kuis</h3>
+                <p id="selected-quiz-desc" class="text-sm text-slate-500 mt-1 mb-6">Deskripsi kuis</p>
+
+                <form onsubmit="startQuizSession(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Nama Lengkap Siswa *</label>
+                        <input type="text" id="student-name" required placeholder="Contoh: Budi Santoso" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Kelas / NIS *</label>
+                        <input type="text" id="student-class" required placeholder="Contoh: XII IPA 1" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none">
+                    </div>
+                    <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2">
+                        Mulai Kuis Sekarang <i class="fa-solid fa-play"></i>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Area Pengerjaan Kuis Interaktif -->
+            <div id="student-quiz-runner" class="hidden max-w-3xl mx-auto">
+                <!-- Header Progress Kuis -->
+                <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 mb-6 flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <span class="text-xs font-semibold uppercase tracking-wider text-brand-600 bg-brand-50 px-3 py-1 rounded-full" id="runner-student-info">Siswa</span>
+                        <h3 id="runner-quiz-title" class="font-bold text-lg text-slate-900 mt-1">Judul Kuis</h3>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <div class="text-right">
+                            <span class="text-xs text-slate-500 block">Sisa Waktu</span>
+                            <span id="quiz-timer" class="font-mono font-bold text-lg text-rose-600">00:00</span>
+                        </div>
+                        <div class="h-8 w-[1px] bg-slate-200"></div>
+                        <div class="text-right">
+                            <span class="text-xs text-slate-500 block">Progres</span>
+                            <span id="quiz-progress-text" class="font-bold text-slate-800">1 / 5</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="w-full bg-slate-200 h-2 rounded-full mb-6 overflow-hidden">
+                    <div id="quiz-progress-bar" class="bg-brand-600 h-full transition-all duration-300" style="width: 20%"></div>
+                </div>
+
+                <!-- Kartu Soal -->
+                <div class="bg-white rounded-2xl shadow-md border border-slate-200 p-6 sm:p-8">
+                    <div class="flex items-start gap-3 mb-6">
+                        <span id="question-number-badge" class="w-8 h-8 rounded-lg bg-brand-600 text-white font-bold flex items-center justify-center shrink-0">1</span>
+                        <p id="question-text" class="text-lg font-semibold text-slate-900 leading-relaxed">Pertanyaan akan muncul di sini...</p>
+                    </div>
+
+                    <!-- Opsi Pilihan Ganda -->
+                    <div id="options-container" class="space-y-3">
+                        <!-- Opsi A, B, C, D dirender di sini -->
+                    </div>
+
+                    <!-- Navigasi Soal -->
+                    <div class="mt-8 pt-6 border-t border-slate-100 flex items-center justify-between">
+                        <button id="btn-prev-q" onclick="navigateQuestion(-1)" class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-medium hover:bg-slate-50 disabled:opacity-40 transition-all">
+                            <i class="fa-solid fa-chevron-left mr-1"></i> Sebelumnya
+                        </button>
+                        <button id="btn-next-q" onclick="navigateQuestion(1)" class="px-6 py-2.5 rounded-xl bg-brand-600 text-white font-semibold hover:bg-brand-700 shadow-sm transition-all">
+                            Selanjutnya <i class="fa-solid fa-chevron-right ml-1"></i>
+                        </button>
+                        <button id="btn-submit-quiz" onclick="finishQuiz()" class="hidden px-6 py-2.5 rounded-xl bg-emerald-600 text-white font-semibold hover:bg-emerald-700 shadow-md transition-all">
+                            Selesai & Kirim Jawaban <i class="fa-solid fa-check-circle ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hasil Akhir Kuis Siswa -->
+            <div id="student-quiz-result" class="hidden max-w-xl mx-auto bg-white rounded-2xl shadow-lg border border-slate-200 p-8 text-center">
+                <div class="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-4xl mx-auto mb-4">
+                    <i class="fa-solid fa-trophy"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-slate-900">Kuis Selesai!</h2>
+                <p id="result-student-meta" class="text-slate-500 text-sm mt-1">Nama Siswa - Kelas</p>
+
+                <div class="my-6 p-6 bg-slate-50 rounded-2xl border border-slate-200">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Skor Akhir Anda</span>
+                    <div id="result-score" class="text-5xl font-extrabold text-brand-600 my-2">100</div>
+                    <p id="result-detail" class="text-sm text-slate-600">Benar 5 dari 5 soal</p>
+                </div>
+
+                <div id="result-sync-status" class="text-xs text-slate-500 mb-6 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-cloud-check text-emerald-500"></i> Jawaban tersimpan ke database.
+                </div>
+
+                <button onclick="backToQuizList()" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold py-3 rounded-xl transition-all">
+                    Kembali ke Beranda Kuis
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 2. MODE ADMIN                                             -->
+        <!-- ========================================================= -->
+        <section id="view-admin" class="hidden space-y-6">
+            <!-- FORM LOGIN ADMIN (Tampil jika belum terautentikasi) -->
+            <div id="admin-login-gate" class="max-w-md mx-auto bg-white rounded-2xl shadow-lg border border-slate-200 p-6 sm:p-8 my-6">
+                <div class="w-12 h-12 bg-brand-100 text-brand-600 rounded-2xl flex items-center justify-center text-xl mb-4">
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <h2 class="text-xl font-bold text-slate-900">Login Mode Admin</h2>
+                <p class="text-sm text-slate-500 mt-1 mb-6">Masukkan PIN / Kata Sandi Admin untuk mengelola kuis, soal, rekap nilai, dan database.</p>
+
+                <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Kata Sandi / PIN Admin *</label>
+                        <input type="password" id="admin-password-input" required placeholder="Masukkan kata sandi..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none">
+                    </div>
+                    <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2">
+                        Masuk ke Panel Admin <i class="fa-solid fa-right-to-bracket"></i>
+                    </button>
+                </form>
+            </div>
+
+            <!-- KONTEN DASHBOARD ADMIN (Tampil setelah login berhasil) -->
+            <div id="admin-dashboard-content" class="hidden space-y-6">
+                <!-- Navigasi Tab Admin + Tombol Logout -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4 overflow-x-auto">
+                    <nav class="flex space-x-6 min-w-max">
+                        <button onclick="switchAdminTab('buat-quiz')" id="tab-buat-quiz" class="py-4 text-sm tab-active flex items-center gap-2">
+                            <i class="fa-solid fa-folder-plus"></i> 1. Buat Quiz
+                        </button>
+                        <button onclick="switchAdminTab('buat-soal')" id="tab-buat-soal" class="py-4 text-sm text-slate-500 hover:text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> 2. Buat Soal (Auto PDF & Manual)
+                        </button>
+                        <button onclick="switchAdminTab('rekap-jawaban')" id="tab-rekap-jawaban" class="py-4 text-sm text-slate-500 hover:text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-chart-column"></i> 3. Rekap Jawaban
+                        </button>
+                        <button onclick="switchAdminTab('kode-gs')" id="tab-kode-gs" class="py-4 text-sm text-slate-500 hover:text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-code"></i> 4. Kode GS (Database)
+                        </button>
+                    </nav>
+                    <button onclick="handleAdminLogout()" class="py-2 px-3 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-all shrink-0 flex items-center gap-1.5">
+                        <i class="fa-solid fa-right-from-bracket"></i> Keluar Admin
+                    </button>
+                </div>
+
+                <!-- TAB 1: BUAT QUIZ -->
+                <div id="panel-buat-quiz" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Form Buat Paket Quiz Baru -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 h-fit">
+                        <h3 class="font-bold text-lg text-slate-900 mb-4 flex items-center gap-2">
+                            <i class="fa-solid fa-plus-circle text-brand-600"></i> Buat Paket Quiz Baru
+                        </h3>
+                        <form onsubmit="handleCreateQuiz(event)" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">Judul Quiz *</label>
+                                <input type="text" id="quiz-title-input" required placeholder="Contoh: Ujian Harian Biologi Bab 1" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">Deskripsi Singkat</label>
+                                <textarea id="quiz-desc-input" rows="3" placeholder="Materi tentang struktur sel dan jaringan..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none text-sm"></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">Durasi Pengerjaan (Menit) *</label>
+                                <input type="number" id="quiz-duration-input" required min="1" max="180" value="15" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none text-sm">
+                            </div>
+                            <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold py-2.5 rounded-xl shadow-sm transition-all text-sm">
+                                Simpan Paket Quiz
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Daftar Quiz yang Sudah Dibuat -->
+                    <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-bold text-lg text-slate-900">Daftar Paket Quiz Aktif</h3>
+                            <span id="admin-quiz-count" class="text-xs font-semibold bg-brand-50 text-brand-600 px-3 py-1 rounded-full">0 Quiz</span>
+                        </div>
+                        <div id="admin-quiz-list" class="space-y-3">
+                            <!-- List quiz admin dirender di sini -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: BUAT SOAL (AUTO UPLOAD PDF + MANUAL) -->
+                <div id="panel-buat-soal" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Kolom Kiri: Pilih Target Quiz, Generator PDF & Form Manual -->
+                    <div class="lg:col-span-5 space-y-6">
+                        <!-- Pilih Paket Quiz Target -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                            <div class="flex items-center justify-between mb-2">
+                                <label for="target-quiz-select" class="block text-xs font-bold uppercase tracking-wider text-slate-500">Pilih Paket Quiz Target</label>
+                                <span class="text-xs font-semibold bg-brand-50 text-brand-600 px-2.5 py-0.5 rounded-full"><span id="target-quiz-q-count">0</span> Soal</span>
+                            </div>
+                            <select id="target-quiz-select" onchange="renderAdminQuestions()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-brand-500">
+                                <!-- Opsi paket quiz dirender di sini -->
+                            </select>
+                        </div>
+
+                        <!-- AI Auto-PDF to Quiz Generator -->
+                        <div class="bg-gradient-to-br from-indigo-600 to-brand-700 text-white rounded-2xl shadow-md p-6">
+                            <div class="flex items-center gap-3 mb-2">
+                                <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-lg">
+                                    <i class="fa-solid fa-file-pdf"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-base">AI PDF-to-Quiz Generator</h3>
+                                    <p class="text-xs text-indigo-100">Upload materi PDF, otomatis jadi soal pilihan ganda!</p>
+                                </div>
+                            </div>
+
+                            <div class="space-y-4 mt-4">
+                                <div class="bg-white/10 border border-white/20 border-dashed rounded-xl p-4 text-center">
+                                    <input type="file" id="pdf-upload-input" accept="application/pdf" class="hidden" onchange="handlePdfFileSelect(event)">
+                                    <label for="pdf-upload-input" class="cursor-pointer flex flex-col items-center">
+                                        <i class="fa-solid fa-cloud-arrow-up text-2xl mb-2"></i>
+                                        <span id="pdf-file-label" class="text-sm font-medium">Klik untuk pilih file PDF materi</span>
+                                        <span class="text-xs text-indigo-200 mt-1">Maksimal 10 halaman disarankan</span>
+                                    </label>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs text-indigo-100 mb-1">Jumlah Soal</label>
+                                        <select id="ai-num-questions" class="w-full px-3 py-2 rounded-xl bg-white/15 border border-white/20 text-white text-sm outline-none">
+                                            <option value="3" class="text-slate-900">3 Soal</option>
+                                            <option value="5" selected class="text-slate-900">5 Soal</option>
+                                            <option value="10" class="text-slate-900">10 Soal</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs text-indigo-100 mb-1">Tingkat Kesulitan</label>
+                                        <select id="ai-difficulty" class="w-full px-3 py-2 rounded-xl bg-white/15 border border-white/20 text-white text-sm outline-none">
+                                            <option value="Mudah" class="text-slate-900">Mudah</option>
+                                            <option value="Sedang" selected class="text-slate-900">Sedang</option>
+                                            <option value="Sulit (HOTS)" class="text-slate-900">Sulit (HOTS)</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <button id="btn-generate-pdf" onclick="generateQuizFromPDF()" class="w-full bg-white text-indigo-700 hover:bg-indigo-50 font-bold py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-sm">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Soal Otomatis
+                                </button>
+
+                                <!-- Status Loading Ekstraksi & AI -->
+                                <div id="pdf-loading-box" class="hidden bg-black/20 rounded-xl p-3 flex items-center gap-3 text-xs">
+                                    <div class="loader shrink-0"></div>
+                                    <span id="pdf-loading-text">Membaca teks dari PDF...</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Form Tambah Soal Manual -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                            <h3 class="font-bold text-base text-slate-900 mb-4 flex items-center gap-2">
+                                <i class="fa-solid fa-pen text-brand-600"></i> Tambah Soal Pilihan Ganda Manual
+                            </h3>
+                            <form onsubmit="handleAddManualQuestion(event)" class="space-y-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Pertanyaan *</label>
+                                    <textarea id="manual-q-text" rows="2" required placeholder="Tulis pertanyaan di sini..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+                                </div>
+                                <div class="grid grid-cols-1 gap-2">
+                                    <input type="text" id="manual-opt-a" required placeholder="Opsi A" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
+                                    <input type="text" id="manual-opt-b" required placeholder="Opsi B" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
+                                    <input type="text" id="manual-opt-c" required placeholder="Opsi C" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
+                                    <input type="text" id="manual-opt-d" required placeholder="Opsi D" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Kunci Jawaban Benar</label>
+                                    <select id="manual-correct" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-emerald-700 bg-emerald-50">
+                                        <option value="0">Opsi A</option>
+                                        <option value="1">Opsi B</option>
+                                        <option value="2">Opsi C</option>
+                                        <option value="3">Opsi D</option>
+                                    </select>
+                                </div>
+                                <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-xl text-sm transition-all">
+                                    + Tambahkan Soal ke Quiz
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Kolom Kanan: Daftar Soal dalam Quiz Terpilih -->
+                    <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                        <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                            <h3 class="font-bold text-lg text-slate-900">Daftar Soal Terbentuk</h3>
+                            <button onclick="syncAllToGoogleSheets()" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 shadow-sm">
+                                <i class="fa-solid fa-cloud-arrow-up"></i> Sinkron ke Google Sheets
+                            </button>
+                        </div>
+                        <div id="admin-questions-list" class="space-y-4 max-h-[750px] overflow-y-auto pr-1">
+                            <!-- Kartu soal dirender di sini -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 3: REKAP JAWABAN SISWA -->
+                <div id="panel-rekap-jawaban" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                        <div>
+                            <h3 class="font-bold text-lg text-slate-900">Rekapitulasi Hasil & Jawaban Siswa</h3>
+                            <p class="text-xs text-slate-500">Data otomatis tersimpan saat siswa menyelesaikan kuis.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="fetchRecapFromGS()" class="px-4 py-2 rounded-xl bg-brand-50 text-brand-600 hover:bg-brand-100 text-xs font-semibold flex items-center gap-2">
+                                <i class="fa-solid fa-rotate"></i> Tarik Data dari Sheets
+                            </button>
+                            <button onclick="exportAllItemAnalysisCSV()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 text-xs font-semibold flex items-center gap-2">
+                                <i class="fa-solid fa-magnifying-glass-chart"></i> Download Analisis Semua Siswa
+                            </button>
+                            <button onclick="exportRecapCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-semibold flex items-center gap-2">
+                                <i class="fa-solid fa-file-csv"></i> Export Rekap Nilai
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                        <table class="w-full text-left border-collapse text-sm">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                                    <th class="py-3 px-4">Waktu</th>
+                                    <th class="py-3 px-4">Nama Siswa</th>
+                                    <th class="py-3 px-4">Kelas</th>
+                                    <th class="py-3 px-4">Judul Quiz</th>
+                                    <th class="py-3 px-4 text-center">Benar/Total</th>
+                                    <th class="py-3 px-4 text-center">Skor</th>
+                                    <th class="py-3 px-4 text-center">Analisis Butir Soal</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recap-table-body" class="divide-y divide-slate-100">
+                                <!-- Baris data rekap dirender di sini -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 4: KODE GS (DATABASE GOOGLE SHEETS) -->
+                <div id="panel-kode-gs" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Pengaturan Koneksi Web App URL & Keamanan Admin -->
+                    <div class="lg:col-span-5 space-y-6">
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                            <h3 class="font-bold text-lg text-slate-900 mb-2 flex items-center gap-2">
+                                <i class="fa-solid fa-link text-brand-600"></i> Koneksi Database Google Sheets
+                            </h3>
+                            <p class="text-xs text-slate-500 mb-4 leading-relaxed">
+                                Tempelkan <b>Web App URL</b> hasil deploy Google Apps Script Anda di bawah ini agar semua kuis, soal, dan nilai siswa tersimpan permanen di Google Spreadsheet.
+                            </p>
+                            <div class="space-y-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Google Apps Script Web App URL</label>
+                                    <input type="url" id="gs-webapp-url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-mono outline-none focus:ring-2 focus:ring-brand-500">
+                                </div>
+                                <div class="flex gap-2">
+                                    <button onclick="saveGsUrl()" class="flex-1 bg-brand-600 hover:bg-brand-700 text-white font-semibold py-2.5 rounded-xl text-xs transition-all">
+                                        Simpan & Hubungkan
+                                    </button>
+                                    <button onclick="testGsConnection()" class="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-xs">
+                                        Tes Koneksi
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Pengaturan Ubah Password Admin -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                            <h3 class="font-bold text-base text-slate-900 mb-2 flex items-center gap-2">
+                                <i class="fa-solid fa-shield-halved text-brand-600"></i> Keamanan Login Admin
+                            </h3>
+                            <p class="text-xs text-slate-500 mb-3">Ubah PIN/Kata Sandi akses ke Mode Admin pada perangkat ini.</p>
+                            <form onsubmit="changeAdminPassword(event)" class="flex gap-2">
+                                <input type="text" id="new-admin-password" required minlength="4" placeholder="PIN / Sandi baru..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-brand-500">
+                                <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs transition-all">
+                                    Ubah PIN
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Panduan Singkat Setup -->
+                        <div class="bg-slate-900 text-slate-200 rounded-2xl p-6 text-xs space-y-3">
+                            <h4 class="font-bold text-white text-sm flex items-center gap-2">
+                                <i class="fa-solid fa-book-open text-amber-400"></i> Cara Pasang Database GS:
+                            </h4>
+                            <ol class="list-decimal list-inside space-y-2 text-slate-300 leading-relaxed">
+                                <li>Buka <b>Google Sheets</b> baru di Google Drive Anda.</li>
+                                <li>Klik menu <b>Ekstensi (Extensions) &gt; Apps Script</b>.</li>
+                                <li>Hapus semua kode bawaan, lalu <b>Salin & Tempel</b> kode di samping kanan ini.</li>
+                                <li>Klik tombol <b>Terapkan (Deploy) &gt; Deployment baru</b>.</li>
+                                <li>Pilih jenis <b>Aplikasi Web (Web App)</b>, atur akses menjadi <b>Siapa saja (Anyone)</b>.</li>
+                                <li>Salin URL Web App yang muncul dan tempelkan pada kolom di atas.</li>
+                            </ol>
+                        </div>
+                    </div>
+
+                    <!-- Viewer Kode Google Apps Script -->
+                    <div class="lg:col-span-7 bg-slate-900 rounded-2xl shadow-lg overflow-hidden flex flex-col">
+                        <div class="px-5 py-3 bg-slate-800 border-b border-slate-700 flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="w-3 h-3 rounded-full bg-rose-500"></span>
+                                <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+                                <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+                                <span class="text-xs font-mono text-slate-300 ml-2">Code.gs (Google Apps Script)</span>
+                            </div>
+                            <button onclick="copyGsCode()" class="bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all">
+                                <i class="fa-regular fa-copy"></i> Salin Kode GS
+                            </button>
+                        </div>
+                        <pre id="gs-code-block" class="p-5 text-xs font-mono text-emerald-300 overflow-x-auto max-h-[540px] leading-relaxed select-all"></pre>
+                    </div>
+                </div>
+            </div> <!-- Penutup #admin-dashboard-content -->
+
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-400">
+        EduQuiz AI &bull; Full-Stack Interactive Quiz Platform dengan Auto-PDF Generator & Google Apps Script DB
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- SCRIPT LOGIKA FULL-STACK (FRONTEND + AI + GS SYNC)        -->
+    <!-- ========================================================= -->
+    <script>
+        // --- 1. STATE & DATA INITIALIZATION ---
+        const apiKey = ""; // Otomatis diisi oleh environment saat runtime
+        // Tanamkan URL Web App Google Apps Script default di sini
+        const DEFAULT_GS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbz-DEFAULT-EDUQUIZ-DB-URL/exec";
+
+        let appState = {
+            quizzes: [],
+            recaps: [],
+            gsUrl: localStorage.getItem('eduquiz_gs_url') || DEFAULT_GS_WEBAPP_URL,
+            adminPassword: localStorage.getItem('eduquiz_admin_pass') || 'agis1122',
+            isAdminAuthenticated: sessionStorage.getItem('eduquiz_admin_auth') === 'true'
+        };
+
+        // Data Awal Contoh (Jika penyimpanan lokal masih kosong)
+        const defaultQuizzes = [
+            {
+                id: 'QZ-101',
+                title: 'Dasar Pemrograman Web Full-Stack',
+                description: 'Evaluasi pemahaman mengenai HTML, CSS, JavaScript, dan API.',
+                duration: 10,
+                questions: [
+                    {
+                        id: 'Q-1',
+                        question: 'Apa kepanjangan dari API dalam pengembangan perangkat lunak?',
+                        options: [
+                            'Application Programming Interface',
+                            'Automated Program Integration',
+                            'Application Process Indicator',
+                            'Advanced Protocol Interface'
+                        ],
+                        correctIndex: 0
+                    },
+                    {
+                        id: 'Q-2',
+                        question: 'Metode HTTP mana yang umum digunakan untuk mengirim data baru ke server?',
+                        options: ['GET', 'POST', 'DELETE', 'HEAD'],
+                        correctIndex: 1
+                    }
+                ]
+            }
+        ];
+
+        // Kode Google Apps Script yang ditampilkan & siap disalin
+        const GOOGLE_APPS_SCRIPT_CODE = `/**
  * BACKEND DATABASE GOOGLE SHEETS UNTUK EDUQUIZ AI
  * Simpan kode ini di Extensions > Apps Script lalu Deploy sebagai Web App (Access: Anyone)
  */
@@ -115,4 +689,868 @@ function getSheetData(sheet) {
 
 function jsonResponse(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
-}
+}`;
+
+        // --- 2. INISIALISASI APLIKASI ---
+        document.addEventListener('DOMContentLoaded', () => {
+            loadLocalState();
+            document.getElementById('gs-code-block').textContent = GOOGLE_APPS_SCRIPT_CODE;
+            document.getElementById('gs-webapp-url').value = appState.gsUrl;
+            updateDbBanner();
+            renderStudentQuizGrid();
+            renderAdminQuizList();
+            populateTargetQuizDropdown();
+            renderRecapTable();
+
+            if (appState.gsUrl) {
+                fetchFromGoogleSheets(true);
+            }
+        });
+
+        function loadLocalState() {
+            const savedQuizzes = localStorage.getItem('eduquiz_quizzes');
+            const savedRecaps = localStorage.getItem('eduquiz_recaps');
+            appState.quizzes = savedQuizzes ? JSON.parse(savedQuizzes) : defaultQuizzes;
+            appState.recaps = savedRecaps ? JSON.parse(savedRecaps) : [];
+        }
+
+        function saveLocalState() {
+            localStorage.setItem('eduquiz_quizzes', JSON.stringify(appState.quizzes));
+            localStorage.setItem('eduquiz_recaps', JSON.stringify(appState.recaps));
+        }
+
+        function updateDbBanner() {
+            const banner = document.getElementById('student-db-banner');
+            if (!appState.gsUrl || appState.gsUrl.includes('DEFAULT-EDUQUIZ-DB-URL')) {
+                banner.classList.remove('hidden');
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        function updateAdminAuthUI() {
+            const loginGate = document.getElementById('admin-login-gate');
+            const dashboard = document.getElementById('admin-dashboard-content');
+            if (appState.isAdminAuthenticated) {
+                loginGate.classList.add('hidden');
+                dashboard.classList.remove('hidden');
+                renderAdminQuizList();
+                populateTargetQuizDropdown();
+                renderRecapTable();
+            } else {
+                loginGate.classList.remove('hidden');
+                dashboard.classList.add('hidden');
+            }
+        }
+
+        function handleAdminLogin(e) {
+            e.preventDefault();
+            const input = document.getElementById('admin-password-input');
+            if (input.value === appState.adminPassword) {
+                appState.isAdminAuthenticated = true;
+                sessionStorage.setItem('eduquiz_admin_auth', 'true');
+                input.value = '';
+                showToast('Login Admin berhasil!', 'success');
+                updateAdminAuthUI();
+            } else {
+                showToast('PIN / Kata Sandi Admin salah!', 'error');
+            }
+        }
+
+        function handleAdminLogout() {
+            appState.isAdminAuthenticated = false;
+            sessionStorage.removeItem('eduquiz_admin_auth');
+            showToast('Anda telah keluar dari Mode Admin.', 'info');
+            updateAdminAuthUI();
+        }
+
+        function changeAdminPassword(e) {
+            e.preventDefault();
+            const newPass = document.getElementById('new-admin-password').value.trim();
+            if (newPass.length < 4) return showToast('PIN minimal 4 karakter.', 'warning');
+            appState.adminPassword = newPass;
+            localStorage.setItem('eduquiz_admin_pass', newPass);
+            document.getElementById('new-admin-password').value = '';
+            showToast('PIN Admin berhasil diperbarui!', 'success');
+        }
+
+        function switchAdminTab(tabName) {
+            const tabs = ['buat-quiz', 'buat-soal', 'rekap-jawaban', 'kode-gs'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tab-${t}`);
+                const panel = document.getElementById(`panel-${t}`);
+                if (t === tabName) {
+                    btn.className = 'py-4 text-sm tab-active flex items-center gap-2';
+                    panel.classList.remove('hidden');
+                } else {
+                    btn.className = 'py-4 text-sm text-slate-500 hover:text-slate-800 flex items-center gap-2';
+                    panel.classList.add('hidden');
+                }
+            });
+            if (tabName === 'buat-soal') populateTargetQuizDropdown();
+            if (tabName === 'rekap-jawaban') renderRecapTable();
+        }
+
+        // --- 4. MANAJEMEN PAKET QUIZ (ADMIN) ---
+        function handleCreateQuiz(e) {
+            e.preventDefault();
+            const title = document.getElementById('quiz-title-input').value.trim();
+            const description = document.getElementById('quiz-desc-input').value.trim() || 'Kuis evaluasi pembelajaran.';
+            const duration = parseInt(document.getElementById('quiz-duration-input').value, 10) || 15;
+
+            const newQuiz = {
+                id: 'QZ-' + Date.now(),
+                title,
+                description,
+                duration,
+                questions: []
+            };
+
+            appState.quizzes.unshift(newQuiz);
+            saveLocalState();
+            e.target.reset();
+            document.getElementById('quiz-duration-input').value = 15;
+
+            renderAdminQuizList();
+            populateTargetQuizDropdown();
+            renderStudentQuizGrid();
+            showToast(`Paket quiz "${title}" berhasil dibuat!`, 'success');
+            syncAllToGoogleSheets(true);
+        }
+
+        function deleteQuiz(quizId) {
+            appState.quizzes = appState.quizzes.filter(q => q.id !== quizId);
+            saveLocalState();
+            renderAdminQuizList();
+            populateTargetQuizDropdown();
+            renderStudentQuizGrid();
+            showToast('Paket quiz telah dihapus.', 'info');
+            syncAllToGoogleSheets(true);
+        }
+
+        function renderAdminQuizList() {
+            const container = document.getElementById('admin-quiz-list');
+            const countBadge = document.getElementById('admin-quiz-count');
+            countBadge.textContent = `${appState.quizzes.length} Quiz`;
+
+            if (appState.quizzes.length === 0) {
+                container.innerHTML = `<div class="text-center py-8 text-slate-400 text-sm">Belum ada paket quiz. Silakan buat di formulir samping.</div>`;
+                return;
+            }
+
+            container.innerHTML = appState.quizzes.map(q => `
+                <div class="border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-brand-300 transition-all">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-mono bg-slate-100 text-slate-600 px-2 py-0.5 rounded">${q.id}</span>
+                            <h4 class="font-bold text-slate-900">${q.title}</h4>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1">${q.description}</p>
+                        <div class="flex items-center gap-4 mt-2 text-xs font-medium text-slate-600">
+                            <span><i class="fa-regular fa-clock text-brand-600 mr-1"></i> ${q.duration} Menit</span>
+                            <span><i class="fa-solid fa-list-ol text-emerald-600 mr-1"></i> ${(q.questions || []).length} Soal</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button onclick="goToManageQuestions('${q.id}')" class="px-3 py-2 rounded-lg bg-brand-50 text-brand-600 hover:bg-brand-100 text-xs font-semibold">
+                            Kelola Soal
+                        </button>
+                        <button onclick="deleteQuiz('${q.id}')" class="p-2 rounded-lg text-rose-500 hover:bg-rose-50 text-xs" title="Hapus Quiz">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function goToManageQuestions(quizId) {
+            switchAdminTab('buat-soal');
+            document.getElementById('target-quiz-select').value = quizId;
+            renderAdminQuestions();
+        }
+
+        // --- 5. PEMBUAT SOAL (MANUAL & AI PDF GENERATOR) ---
+        function populateTargetQuizDropdown() {
+            const select = document.getElementById('target-quiz-select');
+            if (!select) return;
+            const currentVal = select.value;
+
+            if (appState.quizzes.length === 0) {
+                select.innerHTML = `<option value="">-- Buat Paket Quiz Terlebih Dahulu --</option>`;
+                renderAdminQuestions();
+                return;
+            }
+
+            select.innerHTML = appState.quizzes.map(q =>
+                `<option value="${q.id}">${q.title} (${(q.questions || []).length} Soal)</option>`
+            ).join('');
+
+            if (currentVal && appState.quizzes.some(q => q.id === currentVal)) {
+                select.value = currentVal;
+            }
+            renderAdminQuestions();
+        }
+
+        function renderAdminQuestions() {
+            const select = document.getElementById('target-quiz-select');
+            const container = document.getElementById('admin-questions-list');
+            const countSpan = document.getElementById('target-quiz-q-count');
+            if (!select || !container) return;
+
+            const quiz = appState.quizzes.find(q => q.id === select.value);
+            if (!quiz) {
+                if (countSpan) countSpan.textContent = '0';
+                container.innerHTML = `<div class="text-center py-10 text-slate-400 text-sm">Pilih atau buat paket quiz terlebih dahulu.</div>`;
+                return;
+            }
+
+            const questions = quiz.questions || [];
+            if (countSpan) countSpan.textContent = questions.length;
+
+            if (questions.length === 0) {
+                container.innerHTML = `<div class="text-center py-10 text-slate-400 text-sm">Belum ada soal pada paket quiz ini. Upload PDF atau tambah manual di samping.</div>`;
+                return;
+            }
+
+            const letters = ['A', 'B', 'C', 'D'];
+            container.innerHTML = questions.map((item, idx) => `
+                <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/50">
+                    <div class="flex items-start justify-between gap-3 mb-3">
+                        <div class="flex items-start gap-2.5">
+                            <span class="w-6 h-6 rounded-md bg-brand-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                            <p class="font-semibold text-sm text-slate-900">${item.question}</p>
+                        </div>
+                        <button onclick="deleteQuestion('${quiz.id}', '${item.id}')" class="text-rose-500 hover:text-rose-700 text-xs p-1" title="Hapus Soal">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pl-8">
+                        ${item.options.map((opt, optIdx) => `
+                            <div class="text-xs px-3 py-2 rounded-lg border ${optIdx === item.correctIndex ? 'bg-emerald-50 border-emerald-300 text-emerald-800 font-semibold' : 'bg-white border-slate-200 text-slate-600'}">
+                                <span class="font-bold mr-1">${letters[optIdx]}.</span> ${opt}
+                                ${optIdx === item.correctIndex ? '<i class="fa-solid fa-check text-emerald-600 float-right mt-0.5"></i>' : ''}
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function handleAddManualQuestion(e) {
+            e.preventDefault();
+            const quizId = document.getElementById('target-quiz-select').value;
+            const quiz = appState.quizzes.find(q => q.id === quizId);
+            if (!quiz) return showToast('Pilih paket quiz terlebih dahulu!', 'warning');
+
+            const question = document.getElementById('manual-q-text').value.trim();
+            const options = [
+                document.getElementById('manual-opt-a').value.trim(),
+                document.getElementById('manual-opt-b').value.trim(),
+                document.getElementById('manual-opt-c').value.trim(),
+                document.getElementById('manual-opt-d').value.trim()
+            ];
+            const correctIndex = parseInt(document.getElementById('manual-correct').value, 10);
+
+            quiz.questions.push({
+                id: 'Q-' + Date.now(),
+                question,
+                options,
+                correctIndex
+            });
+
+            saveLocalState();
+            e.target.reset();
+            populateTargetQuizDropdown();
+            renderAdminQuizList();
+            renderStudentQuizGrid();
+            showToast('Soal pilihan ganda berhasil ditambahkan!', 'success');
+            syncAllToGoogleSheets(true);
+        }
+
+        function deleteQuestion(quizId, questionId) {
+            const quiz = appState.quizzes.find(q => q.id === quizId);
+            if (!quiz) return;
+            quiz.questions = quiz.questions.filter(item => item.id !== questionId);
+            saveLocalState();
+            populateTargetQuizDropdown();
+            renderAdminQuizList();
+            renderStudentQuizGrid();
+            showToast('Soal dihapus.', 'info');
+            syncAllToGoogleSheets(true);
+        }
+
+        // --- 6. EKSTRAKSI PDF & GENERATE SOAL OTOMATIS ---
+        let selectedPdfFile = null;
+
+        function handlePdfFileSelect(e) {
+            const file = e.target.files[0];
+            if (file && file.type === 'application/pdf') {
+                selectedPdfFile = file;
+                document.getElementById('pdf-file-label').textContent = file.name;
+            } else {
+                selectedPdfFile = null;
+                showToast('Harap pilih file berformat PDF.', 'warning');
+            }
+        }
+
+        async function extractTextFromPDF(file) {
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            let fullText = '';
+            const maxPages = Math.min(pdf.numPages, 12);
+
+            for (let i = 1; i <= maxPages; i++) {
+                const page = await pdf.getPage(i);
+                const textContent = await page.getTextContent();
+                const pageText = textContent.items.map(item => item.str).join(' ');
+                fullText += pageText + '\n';
+            }
+            return fullText.trim();
+        }
+
+        async function generateQuizFromPDF() {
+            const quizId = document.getElementById('target-quiz-select').value;
+            const quiz = appState.quizzes.find(q => q.id === quizId);
+            if (!quiz) return showToast('Pilih paket quiz target terlebih dahulu!', 'warning');
+            if (!selectedPdfFile) return showToast('Pilih file PDF materi terlebih dahulu!', 'warning');
+
+            const numQuestions = parseInt(document.getElementById('ai-num-questions').value, 10) || 5;
+            const difficulty = document.getElementById('ai-difficulty').value;
+            const loadingBox = document.getElementById('pdf-loading-box');
+            const loadingText = document.getElementById('pdf-loading-text');
+            const btn = document.getElementById('btn-generate-pdf');
+
+            btn.disabled = true;
+            loadingBox.classList.remove('hidden');
+            loadingText.textContent = 'Mengekstrak teks dari dokumen PDF...';
+
+            try {
+                const pdfText = await extractTextFromPDF(selectedPdfFile);
+                if (!pdfText || pdfText.length < 40) {
+                    throw new Error('Teks PDF terlalu pendek atau berupa gambar hasil scan.');
+                }
+
+                loadingText.textContent = `Membuat ${numQuestions} soal pilihan ganda otomatis...`;
+                let generatedQuestions = [];
+
+                if (apiKey) {
+                    const prompt = `Buatkan ${numQuestions} soal pilihan ganda berbahasa Indonesia dengan tingkat kesulitan "${difficulty}" berdasarkan materi berikut. Kembalikan HANYA JSON array valid dengan format: [{"question":"...","options":["opsi A","opsi B","opsi C","opsi D"],"correctIndex":0}]. Materi:\n\n${pdfText.slice(0, 12000)}`;
+                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: prompt }] }],
+                            generationConfig: { responseMimeType: 'application/json' }
+                        })
+                    });
+                    const data = await res.json();
+                    const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
+                    generatedQuestions = JSON.parse(rawJson);
+                } else {
+                    // Smart Local Fallback Generator dari kalimat-kalimat utama PDF
+                    generatedQuestions = generateSmartLocalQuestions(pdfText, numQuestions);
+                }
+
+                generatedQuestions.forEach((gq, i) => {
+                    quiz.questions.push({
+                        id: `Q-${Date.now()}-${i}`,
+                        question: gq.question,
+                        options: gq.options.slice(0, 4),
+                        correctIndex: Number(gq.correctIndex) || 0
+                    });
+                });
+
+                saveLocalState();
+                populateTargetQuizDropdown();
+                renderAdminQuizList();
+                renderStudentQuizGrid();
+                showToast(`Berhasil membuat ${generatedQuestions.length} soal otomatis dari PDF!`, 'success');
+                syncAllToGoogleSheets(true);
+            } catch (err) {
+                showToast(err.message || 'Gagal memproses file PDF.', 'error');
+            } finally {
+                btn.disabled = false;
+                loadingBox.classList.add('hidden');
+            }
+        }
+
+        function generateSmartLocalQuestions(text, count) {
+            const sentences = text
+                .replace(/\s+/g, ' ')
+                .split(/[.!?]+/)
+                .map(s => s.trim())
+                .filter(s => s.length >= 45 && s.length <= 220);
+
+            const pool = sentences.length > 0 ? sentences : [text.slice(0, 140)];
+            const results = [];
+
+            for (let i = 0; i < count; i++) {
+                const sentence = pool[i % pool.length];
+                const words = sentence.split(' ').filter(w => w.length > 5 && /^[a-zA-Z]+$/.test(w));
+                const targetWord = words[Math.floor(words.length / 2)] || 'konsep';
+                const blanked = sentence.replace(targetWord, '________');
+
+                results.push({
+                    question: `Berdasarkan materi PDF, istilah yang tepat untuk melengkapi pernyataan berikut adalah: "${blanked}"`,
+                    options: [
+                        targetWord,
+                        'Variabel Sistem',
+                        'Struktur Dasar',
+                        'Analisis Data'
+                    ],
+                    correctIndex: 0
+                });
+            }
+            return results;
+        }
+
+        // --- 7. MODE SISWA: DAFTAR KUIS & PENGERJAAN ---
+        let studentSession = {
+            quiz: null,
+            studentName: '',
+            studentClass: '',
+            currentIndex: 0,
+            answers: [],
+            timeLeft: 0,
+            timerInterval: null
+        };
+
+        async function refreshStudentQuizzes() {
+            const icon = document.getElementById('icon-refresh-student');
+            icon.classList.add('fa-spin');
+            const targetUrl = appState.gsUrl || DEFAULT_GS_WEBAPP_URL;
+            if (targetUrl) {
+                appState.gsUrl = targetUrl;
+                await fetchFromGoogleSheets(false);
+            } else {
+                loadLocalState();
+                renderStudentQuizGrid();
+                showToast('Daftar kuis lokal diperbarui.', 'info');
+            }
+            setTimeout(() => icon.classList.remove('fa-spin'), 500);
+        }
+
+        function renderStudentQuizGrid() {
+            const grid = document.getElementById('student-quiz-grid');
+            if (!grid) return;
+
+            if (appState.quizzes.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-400">Belum ada kuis yang tersedia saat ini.</div>`;
+                return;
+            }
+
+            grid.innerHTML = appState.quizzes.map(q => {
+                const qCount = (q.questions || []).length;
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm hover:shadow-md hover:border-brand-300 transition-all flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <span class="text-xs font-semibold bg-brand-50 text-brand-600 px-3 py-1 rounded-full">${qCount} Soal</span>
+                                <span class="text-xs text-slate-500"><i class="fa-regular fa-clock mr-1"></i> ${q.duration} Menit</span>
+                            </div>
+                            <h3 class="font-bold text-lg text-slate-900 mb-2">${q.title}</h3>
+                            <p class="text-sm text-slate-500 line-clamp-2 mb-6">${q.description}</p>
+                        </div>
+                        <button onclick="openStudentQuizLogin('${q.id}')" ${qCount === 0 ? 'disabled' : ''} class="w-full py-2.5 rounded-xl font-semibold text-sm transition-all ${qCount === 0 ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-brand-600 hover:bg-brand-700 text-white shadow-sm'}">
+                            ${qCount === 0 ? 'Soal Belum Tersedia' : 'Kerjakan Kuis'}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openStudentQuizLogin(quizId) {
+            const quiz = appState.quizzes.find(q => q.id === quizId);
+            if (!quiz || !quiz.questions || quiz.questions.length === 0) return;
+
+            studentSession.quiz = quiz;
+            document.getElementById('selected-quiz-title').textContent = quiz.title;
+            document.getElementById('selected-quiz-desc').textContent = `${quiz.description} • ${quiz.questions.length} Soal (${quiz.duration} Menit)`;
+
+            document.getElementById('student-quiz-list-container').classList.add('hidden');
+            document.getElementById('student-login-quiz').classList.remove('hidden');
+        }
+
+        function backToQuizList() {
+            clearInterval(studentSession.timerInterval);
+            document.getElementById('student-login-quiz').classList.add('hidden');
+            document.getElementById('student-quiz-runner').classList.add('hidden');
+            document.getElementById('student-quiz-result').classList.add('hidden');
+            document.getElementById('student-quiz-list-container').classList.remove('hidden');
+            renderStudentQuizGrid();
+        }
+
+        function startQuizSession(e) {
+            e.preventDefault();
+            studentSession.studentName = document.getElementById('student-name').value.trim();
+            studentSession.studentClass = document.getElementById('student-class').value.trim();
+            studentSession.currentIndex = 0;
+            studentSession.answers = new Array(studentSession.quiz.questions.length).fill(null);
+            studentSession.timeLeft = (studentSession.quiz.duration || 15) * 60;
+
+            document.getElementById('student-login-quiz').classList.add('hidden');
+            document.getElementById('student-quiz-runner').classList.remove('hidden');
+            document.getElementById('runner-student-info').textContent = `${studentSession.studentName} (${studentSession.studentClass})`;
+            document.getElementById('runner-quiz-title').textContent = studentSession.quiz.title;
+
+            startQuizTimer();
+            renderCurrentQuestion();
+        }
+
+        function startQuizTimer() {
+            clearInterval(studentSession.timerInterval);
+            updateTimerDisplay();
+            studentSession.timerInterval = setInterval(() => {
+                studentSession.timeLeft--;
+                updateTimerDisplay();
+                if (studentSession.timeLeft <= 0) {
+                    clearInterval(studentSession.timerInterval);
+                    showToast('Waktu habis! Jawaban otomatis dikirim.', 'warning');
+                    finishQuiz();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(studentSession.timeLeft / 60);
+            const secs = studentSession.timeLeft % 60;
+            document.getElementById('quiz-timer').textContent =
+                `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function renderCurrentQuestion() {
+            const idx = studentSession.currentIndex;
+            const total = studentSession.quiz.questions.length;
+            const q = studentSession.quiz.questions[idx];
+            const letters = ['A', 'B', 'C', 'D'];
+
+            document.getElementById('question-number-badge').textContent = idx + 1;
+            document.getElementById('question-text').textContent = q.question;
+            document.getElementById('quiz-progress-text').textContent = `${idx + 1} / ${total}`;
+            document.getElementById('quiz-progress-bar').style.width = `${((idx + 1) / total) * 100}%`;
+
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = q.options.map((opt, optIdx) => {
+                const isSelected = studentSession.answers[idx] === optIdx;
+                return `
+                    <button type="button" onclick="selectAnswer(${optIdx})" class="w-full text-left p-4 rounded-xl border-2 transition-all flex items-center gap-3 ${isSelected ? 'border-brand-600 bg-brand-50 text-brand-900 font-semibold' : 'border-slate-200 hover:border-brand-300 bg-white text-slate-700'}">
+                        <span class="w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold shrink-0 ${isSelected ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600'}">${letters[optIdx]}</span>
+                        <span>${opt}</span>
+                    </button>
+                `;
+            }).join('');
+
+            document.getElementById('btn-prev-q').disabled = idx === 0;
+            if (idx === total - 1) {
+                document.getElementById('btn-next-q').classList.add('hidden');
+                document.getElementById('btn-submit-quiz').classList.remove('hidden');
+            } else {
+                document.getElementById('btn-next-q').classList.remove('hidden');
+                document.getElementById('btn-submit-quiz').classList.add('hidden');
+            }
+        }
+
+        function selectAnswer(optIdx) {
+            studentSession.answers[studentSession.currentIndex] = optIdx;
+            renderCurrentQuestion();
+        }
+
+        function navigateQuestion(step) {
+            const nextIdx = studentSession.currentIndex + step;
+            if (nextIdx >= 0 && nextIdx < studentSession.quiz.questions.length) {
+                studentSession.currentIndex = nextIdx;
+                renderCurrentQuestion();
+            }
+        }
+
+        async function finishQuiz() {
+            clearInterval(studentSession.timerInterval);
+            const qList = studentSession.quiz.questions;
+            const letters = ['A', 'B', 'C', 'D'];
+            let correctCount = 0;
+
+            // Susun rincian analisis jawaban benar/salah per nomor soal
+            const answersDetail = qList.map((q, idx) => {
+                const chosenIdx = studentSession.answers[idx];
+                const isCorrect = chosenIdx === q.correctIndex;
+                if (isCorrect) correctCount++;
+
+                return {
+                    no: idx + 1,
+                    question: q.question,
+                    studentAnswer: chosenIdx !== null && chosenIdx !== undefined
+                        ? `${letters[chosenIdx]}. ${q.options[chosenIdx]}`
+                        : 'Tidak Dijawab',
+                    correctAnswer: `${letters[q.correctIndex]}. ${q.options[q.correctIndex]}`,
+                    status: isCorrect ? 'BENAR' : 'SALAH'
+                };
+            });
+
+            const score = Math.round((correctCount / qList.length) * 100);
+            const recapEntry = {
+                id: 'REC-' + Date.now(),
+                timestamp: new Date().toLocaleString('id-ID'),
+                studentName: studentSession.studentName,
+                studentClass: studentSession.studentClass,
+                quizTitle: studentSession.quiz.title,
+                correctCount,
+                totalQuestions: qList.length,
+                score,
+                answersDetail
+            };
+
+            appState.recaps.unshift(recapEntry);
+            saveLocalState();
+
+            // Tampilkan layar hasil
+            document.getElementById('student-quiz-runner').classList.add('hidden');
+            document.getElementById('student-quiz-result').classList.remove('hidden');
+            document.getElementById('result-student-meta').textContent = `${recapEntry.studentName} • ${recapEntry.studentClass}`;
+            document.getElementById('result-score').textContent = score;
+            document.getElementById('result-detail').textContent = `Benar ${correctCount} dari ${qList.length} soal`;
+
+            // Kirim ke Google Sheets jika URL tersedia
+            if (appState.gsUrl) {
+                const statusEl = document.getElementById('result-sync-status');
+                statusEl.innerHTML = `<div class="loader w-4 h-4"></div> Mengirim nilai ke Google Sheets...`;
+                try {
+                    await fetch(appState.gsUrl, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'submitRecap', recap: recapEntry })
+                    });
+                    statusEl.innerHTML = `<i class="fa-solid fa-cloud-check text-emerald-500"></i> Nilai berhasil dikirim ke Google Sheets!`;
+                } catch (err) {
+                    statusEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-500"></i> Tersimpan lokal (Gagal sinkron cloud).`;
+                }
+            }
+        }
+
+        // --- 8. REKAP JAWABAN & EXPORT CSV ---
+        function renderRecapTable() {
+            const tbody = document.getElementById('recap-table-body');
+            if (appState.recaps.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">Belum ada data siswa yang mengerjakan kuis.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = appState.recaps.map((r, idx) => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-3 px-4 text-xs text-slate-500">${r.timestamp}</td>
+                    <td class="py-3 px-4 font-semibold text-slate-900">${r.studentName}</td>
+                    <td class="py-3 px-4 text-slate-600">${r.studentClass}</td>
+                    <td class="py-3 px-4 text-slate-700">${r.quizTitle}</td>
+                    <td class="py-3 px-4 text-center font-medium">${r.correctCount} / ${r.totalQuestions}</td>
+                    <td class="py-3 px-4 text-center">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold ${r.score >= 75 ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+                            ${r.score}
+                        </span>
+                    </td>
+                    <td class="py-3 px-4 text-center">
+                        <button onclick="downloadStudentAnalysisCSV(${idx})" class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-all" title="Download Analisis Benar/Salah Siswa Ini">
+                            <i class="fa-solid fa-file-arrow-down"></i> Analisis (.CSV)
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function parseRecapDetail(recap) {
+            if (!recap.answersDetail) return [];
+            if (Array.isArray(recap.answersDetail)) return recap.answersDetail;
+            try {
+                return JSON.parse(recap.answersDetail);
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function downloadStudentAnalysisCSV(recapIndex) {
+            const r = appState.recaps[recapIndex];
+            if (!r) return;
+
+            const details = parseRecapDetail(r);
+            if (details.length === 0) {
+                return showToast('Detail analisis per soal tidak tersedia untuk data lama ini.', 'warning');
+            }
+
+            const metaRows = [
+                ['LAPORAN ANALISIS HASIL JAWABAN SISWA'],
+                ['Nama Siswa', r.studentName],
+                ['Kelas', r.studentClass],
+                ['Judul Quiz', r.quizTitle],
+                ['Waktu Pengerjaan', r.timestamp],
+                ['Skor Akhir', `${r.score} (Benar ${r.correctCount} dari ${r.totalQuestions} soal)`],
+                []
+            ];
+
+            const headers = ['No Soal', 'Pertanyaan', 'Jawaban Siswa', 'Kunci Jawaban', 'Status'];
+            const itemRows = details.map(d => [
+                d.no,
+                d.question,
+                d.studentAnswer,
+                d.correctAnswer,
+                d.status
+            ]);
+
+            const allRows = [...metaRows, headers, ...itemRows];
+            const csvString = "\uFEFF" + allRows.map(row =>
+                row.map(val => `"${String(val ?? '').replace(/"/g, '""')}"`).join(",")
+            ).join("\n");
+
+            const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            const safeName = r.studentName.replace(/[^a-z0-9]/gi, '_');
+            link.setAttribute("href", url);
+            link.setAttribute("download", `Analisis_${safeName}_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast(`Analisis jawaban ${r.studentName} berhasil diunduh!`, 'success');
+        }
+
+        function exportAllItemAnalysisCSV() {
+            if (appState.recaps.length === 0) return showToast('Belum ada data jawaban siswa.', 'warning');
+
+            const headers = ['Waktu', 'Nama Siswa', 'Kelas', 'Judul Quiz', 'Skor Akhir', 'No Soal', 'Pertanyaan', 'Jawaban Siswa', 'Kunci Jawaban', 'Status'];
+            const rows = [];
+
+            appState.recaps.forEach(r => {
+                const details = parseRecapDetail(r);
+                if (details.length > 0) {
+                    details.forEach(d => {
+                        rows.push([
+                            r.timestamp, r.studentName, r.studentClass, r.quizTitle, r.score,
+                            d.no, d.question, d.studentAnswer, d.correctAnswer, d.status
+                        ]);
+                    });
+                } else {
+                    rows.push([
+                        r.timestamp, r.studentName, r.studentClass, r.quizTitle, r.score,
+                        '-', '(Detail butir soal tidak terekam)', '-', '-', `${r.correctCount}/${r.totalQuestions} Benar`
+                    ]);
+                }
+            });
+
+            const csvString = "\uFEFF" + [headers, ...rows].map(row =>
+                row.map(val => `"${String(val ?? '').replace(/"/g, '""')}"`).join(",")
+            ).join("\n");
+
+            const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", `Analisis_Lengkap_Semua_Siswa_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast('File analisis lengkap semua siswa berhasil diunduh!', 'success');
+        }
+
+        function exportRecapCSV() {
+            if (appState.recaps.length === 0) return showToast('Tidak ada data untuk diexport.', 'warning');
+            const headers = ['Waktu', 'Nama Siswa', 'Kelas', 'Judul Quiz', 'Benar', 'Total Soal', 'Skor'];
+            const rows = appState.recaps.map(r => [r.timestamp, r.studentName, r.studentClass, r.quizTitle, r.correctCount, r.totalQuestions, r.score]);
+            const csvString = "\uFEFF" + [headers, ...rows].map(e => e.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(",")).join("\n");
+            const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", `Rekap_Nilai_EduQuiz_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        // --- 9. INTEGRASI DATABASE GOOGLE APPS SCRIPT ---
+        function saveGsUrl() {
+            const url = document.getElementById('gs-webapp-url').value.trim();
+            appState.gsUrl = url;
+            localStorage.setItem('eduquiz_gs_url', url);
+            updateDbBanner();
+            showToast(url ? 'URL Google Apps Script disimpan!' : 'URL dihapus, beralih ke mode lokal.', 'success');
+            if (url) fetchFromGoogleSheets();
+        }
+
+        async function testGsConnection() {
+            const url = document.getElementById('gs-webapp-url').value.trim();
+            if (!url) return showToast('Masukkan URL Web App terlebih dahulu.', 'warning');
+            showToast('Menguji koneksi ke Google Sheets...', 'info');
+            try {
+                const res = await fetch(`${url}?action=getAll`);
+                const data = await res.json();
+                if (data.status === 'success') {
+                    showToast('Koneksi Berhasil! Database Google Sheets terhubung.', 'success');
+                } else {
+                    showToast('Terhubung, namun respons tidak sesuai.', 'warning');
+                }
+            } catch (err) {
+                showToast('Gagal terhubung. Pastikan deployment diset ke "Anyone".', 'error');
+            }
+        }
+
+        async function syncAllToGoogleSheets(silent = false) {
+            if (!appState.gsUrl) {
+                if (!silent) showToast('Atur URL Google Apps Script di Tab 4 terlebih dahulu.', 'warning');
+                return;
+            }
+            if (!silent) showToast('Menyinkronkan Quiz & Soal ke Google Sheets...', 'info');
+            try {
+                await fetch(appState.gsUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'syncQuizzes', quizzes: appState.quizzes })
+                });
+                if (!silent) showToast('Sinkronisasi ke Google Sheets selesai!', 'success');
+            } catch (err) {
+                if (!silent) showToast('Gagal sinkronisasi ke Google Sheets.', 'error');
+            }
+        }
+
+        async function fetchFromGoogleSheets(silent = false) {
+            if (!appState.gsUrl) return;
+            try {
+                const res = await fetch(`${appState.gsUrl}?action=getAll`);
+                const data = await res.json();
+                if (data.status === 'success') {
+                    if (data.quizzes && data.quizzes.length > 0) {
+                        appState.quizzes = data.quizzes;
+                    }
+                    if (data.recaps) {
+                        appState.recaps = data.recaps.reverse();
+                    }
+                    saveLocalState();
+                    renderStudentQuizGrid();
+                    renderAdminQuizList();
+                    populateTargetQuizDropdown();
+                    renderRecapTable();
+                    if (!silent) showToast('Data terbaru berhasil ditarik dari Google Sheets!', 'success');
+                }
+            } catch (err) {
+                if (!silent) showToast('Gagal menarik data dari Google Sheets.', 'error');
+            }
+        }
+
+        function fetchRecapFromGS() {
+            if (!appState.gsUrl) return showToast('Hubungkan URL Google Apps Script di Tab 4 terlebih dahulu.', 'warning');
+            fetchFromGoogleSheets(false);
+        }
+
+        function copyGsCode() {
+            const textarea = document.createElement('textarea');
+            textarea.value = GOOGLE_APPS_SCRIPT_CODE;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('Kode Google Apps Script berhasil disalin ke clipboard!', 'success');
+        }
+    </script>
+</body>
+</html>
