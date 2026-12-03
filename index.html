@@ -483,6 +483,20 @@
                             </form>
                         </div>
 
+                        <!-- Pengaturan Gemini API Key (Untuk Hosting GitHub Pages) -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                            <h3 class="font-bold text-base text-slate-900 mb-2 flex items-center gap-2">
+                                <i class="fa-solid fa-key text-indigo-600"></i> Gemini API Key (Opsional untuk GitHub)
+                            </h3>
+                            <p class="text-xs text-slate-500 mb-3">Jika di-hosting di GitHub Pages, masukkan Gemini API Key Anda agar fitur <b>AI PDF-to-Quiz</b> menggunakan kecerdasan buatan penuh.</p>
+                            <form onsubmit="saveCustomApiKey(event)" class="flex gap-2">
+                                <input type="password" id="custom-gemini-key" placeholder="AIzaSy..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono outline-none focus:ring-2 focus:ring-brand-500">
+                                <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition-all">
+                                    Simpan Key
+                                </button>
+                            </form>
+                        </div>
+
                         <!-- Panduan Singkat Setup -->
                         <div class="bg-slate-900 text-slate-200 rounded-2xl p-6 text-xs space-y-3">
                             <h4 class="font-bold text-white text-sm flex items-center gap-2">
@@ -653,13 +667,13 @@ function jsonResponse(obj) {
     <script>
         // --- 1. STATE & DATA INITIALIZATION ---
         const apiKey = ""; // Otomatis diisi oleh environment saat runtime
-        // Kosongkan secara default atau isi dengan URL Web App Deployment Google Apps Script Anda yang asli
         const DEFAULT_GS_WEBAPP_URL = "";
 
         let appState = {
             quizzes: [],
             recaps: [],
             gsUrl: localStorage.getItem('eduquiz_gs_url') || DEFAULT_GS_WEBAPP_URL,
+            customApiKey: localStorage.getItem('eduquiz_gemini_key') || '',
             adminPassword: localStorage.getItem('eduquiz_admin_pass') || 'agis1122',
             isAdminAuthenticated: sessionStorage.getItem('eduquiz_admin_auth') === 'true'
         };
@@ -708,6 +722,9 @@ function jsonResponse(obj) {
                 const urlInput = document.getElementById('gs-webapp-url');
                 if (urlInput) urlInput.value = appState.gsUrl;
 
+                const keyInput = document.getElementById('custom-gemini-key');
+                if (keyInput && appState.customApiKey) keyInput.value = appState.customApiKey;
+
                 updateDbBanner();
                 renderStudentQuizGrid();
                 renderAdminQuizList();
@@ -729,10 +746,27 @@ function jsonResponse(obj) {
         }
 
         function loadLocalState() {
-            const savedQuizzes = localStorage.getItem('eduquiz_quizzes');
-            const savedRecaps = localStorage.getItem('eduquiz_recaps');
-            appState.quizzes = savedQuizzes ? JSON.parse(savedQuizzes) : defaultQuizzes;
-            appState.recaps = savedRecaps ? JSON.parse(savedRecaps) : [];
+            try {
+                const savedQuizzes = localStorage.getItem('eduquiz_quizzes');
+                const parsedQ = savedQuizzes ? JSON.parse(savedQuizzes) : null;
+                appState.quizzes = Array.isArray(parsedQ) ? parsedQ.map(q => ({
+                    id: String(q.id || 'QZ-' + Date.now()),
+                    title: String(q.title || 'Paket Quiz'),
+                    description: String(q.description || ''),
+                    duration: Number(q.duration) || 15,
+                    questions: Array.isArray(q.questions) ? q.questions : []
+                })) : defaultQuizzes;
+            } catch (e) {
+                appState.quizzes = defaultQuizzes;
+            }
+
+            try {
+                const savedRecaps = localStorage.getItem('eduquiz_recaps');
+                const parsedR = savedRecaps ? JSON.parse(savedRecaps) : null;
+                appState.recaps = Array.isArray(parsedR) ? parsedR : [];
+            } catch (e) {
+                appState.recaps = [];
+            }
         }
 
         function saveLocalState() {
@@ -849,6 +883,14 @@ function jsonResponse(obj) {
             localStorage.setItem('eduquiz_admin_pass', newPass);
             document.getElementById('new-admin-password').value = '';
             showToast('PIN Admin berhasil diperbarui!', 'success');
+        }
+
+        function saveCustomApiKey(e) {
+            e.preventDefault();
+            const keyVal = document.getElementById('custom-gemini-key').value.trim();
+            appState.customApiKey = keyVal;
+            localStorage.setItem('eduquiz_gemini_key', keyVal);
+            showToast(keyVal ? 'Gemini API Key berhasil disimpan!' : 'API Key dihapus.', 'success');
         }
 
         function switchAdminTab(tabName) {
@@ -1109,10 +1151,11 @@ function jsonResponse(obj) {
 
                 loadingText.textContent = `Membuat ${numQuestions} soal pilihan ganda otomatis...`;
                 let generatedQuestions = [];
+                const activeApiKey = apiKey || appState.customApiKey;
 
-                if (apiKey) {
+                if (activeApiKey) {
                     const prompt = `Buatkan ${numQuestions} soal pilihan ganda berbahasa Indonesia dengan tingkat kesulitan "${difficulty}" berdasarkan materi berikut. Kembalikan HANYA JSON array valid dengan format: [{"question":"...","options":["opsi A","opsi B","opsi C","opsi D"],"correctIndex":0}]. Materi:\n\n${pdfText.slice(0, 12000)}`;
-                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${activeApiKey}`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
@@ -1120,6 +1163,7 @@ function jsonResponse(obj) {
                             generationConfig: { responseMimeType: 'application/json' }
                         })
                     });
+                    if (!res.ok) throw new Error('Gagal menghubungi Gemini API. Periksa kembali API Key Anda.');
                     const data = await res.json();
                     const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
                     generatedQuestions = JSON.parse(rawJson);
@@ -1628,6 +1672,39 @@ function jsonResponse(obj) {
             document.body.removeChild(textarea);
             showToast('Kode Google Apps Script berhasil disalin ke clipboard!', 'success');
         }
+
+        // Ekspos seluruh fungsi ke global window agar 100% aman di GitHub Pages
+        Object.assign(window, {
+            switchAppMode,
+            handleAdminLogin,
+            handleAdminLogout,
+            changeAdminPassword,
+            saveCustomApiKey,
+            switchAdminTab,
+            handleCreateQuiz,
+            deleteQuiz,
+            goToManageQuestions,
+            renderAdminQuestions,
+            handleAddManualQuestion,
+            deleteQuestion,
+            handlePdfFileSelect,
+            generateQuizFromPDF,
+            refreshStudentQuizzes,
+            openStudentQuizLogin,
+            backToQuizList,
+            startQuizSession,
+            selectAnswer,
+            navigateQuestion,
+            finishQuiz,
+            downloadStudentAnalysisCSV,
+            exportAllItemAnalysisCSV,
+            exportRecapCSV,
+            saveGsUrl,
+            testGsConnection,
+            syncAllToGoogleSheets,
+            fetchRecapFromGS,
+            copyGsCode
+        });
     </script>
 </body>
 </html>
