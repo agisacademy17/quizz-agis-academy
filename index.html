@@ -354,9 +354,14 @@
                                     <b>Konversi Cerdas Gemini AI:</b> Mendukung soal 1-kolom maupun 2-kolom, pecahan bertingkat, akar, pangkat, simbol kimia, serta otomatis mencocokkan kunci jawaban dari halaman akhir PDF. <i>(Jika di-deploy ke GitHub Pages, masukkan Gemini API Key gratis di Tab 4).</i>
                                 </div>
 
-                                <button id="btn-generate-pdf" onclick="generateQuizFromPDF()" class="w-full bg-white text-indigo-700 hover:bg-indigo-50 font-bold py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-sm">
-                                    <i class="fa-solid fa-sparkles"></i> Ekstrak & Rapikan LaTeX dengan Gemini AI
-                                </button>
+                                <div class="flex flex-col gap-2">
+                                    <button id="btn-generate-pdf" onclick="generateQuizFromPDF(false)" class="w-full bg-white text-indigo-700 hover:bg-indigo-50 font-bold py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-sm">
+                                        <i class="fa-solid fa-sparkles"></i> Ekstrak & Rapikan LaTeX dengan Gemini AI
+                                    </button>
+                                    <button id="btn-regenerate-pdf" onclick="regenerateQuizFromPDF()" class="hidden w-full bg-amber-400 text-slate-950 hover:bg-amber-300 font-bold py-2.5 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-xs">
+                                        <i class="fa-solid fa-arrows-rotate"></i> Regenerate Ulang (Mode Pemindaian Mendalam)
+                                    </button>
+                                </div>
 
                                 <!-- Status Loading Ekstraksi -->
                                 <div id="pdf-loading-box" class="hidden bg-black/20 rounded-xl p-3 flex items-center gap-3 text-xs">
@@ -412,9 +417,14 @@
                                 <h3 class="font-bold text-lg text-slate-900">Daftar Soal Terbentuk</h3>
                                 <p class="text-xs text-slate-500">Klik pada opsi A/B/C/D di kartu soal jika ingin mengubah kunci jawaban secara cepat.</p>
                             </div>
-                            <button onclick="syncAllToGoogleSheets()" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 shadow-sm">
-                                <i class="fa-solid fa-cloud-arrow-up"></i> Sinkron ke Google Sheets
-                            </button>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" onclick="deleteAllQuestionsInQuiz()" id="btn-delete-all-questions" data-confirm="false" class="text-xs bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 transition-all">
+                                    <i class="fa-solid fa-trash-can"></i> <span>Hapus All</span>
+                                </button>
+                                <button type="button" onclick="syncAllToGoogleSheets()" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 shadow-sm">
+                                    <i class="fa-solid fa-cloud-arrow-up"></i> Sinkron ke Google Sheets
+                                </button>
+                            </div>
                         </div>
                         <div id="admin-questions-list" class="space-y-4 max-h-[780px] overflow-y-auto pr-1">
                             <!-- Kartu soal dirender di sini -->
@@ -1224,17 +1234,23 @@ function jsonResponse(obj) {
             const select = document.getElementById('target-quiz-select');
             const container = document.getElementById('admin-questions-list');
             const countSpan = document.getElementById('target-quiz-q-count');
+            const btnDelAll = document.getElementById('btn-delete-all-questions');
             if (!select || !container) return;
 
             const quiz = appState.quizzes.find(q => q.id === select.value);
             if (!quiz) {
                 if (countSpan) countSpan.textContent = '0';
+                if (btnDelAll) btnDelAll.classList.add('hidden');
                 container.innerHTML = `<div class="text-center py-10 text-slate-400 text-sm">Pilih atau buat paket quiz terlebih dahulu.</div>`;
                 return;
             }
 
             const questions = quiz.questions || [];
             if (countSpan) countSpan.textContent = questions.length;
+            if (btnDelAll) {
+                if (questions.length > 0) btnDelAll.classList.remove('hidden');
+                else btnDelAll.classList.add('hidden');
+            }
 
             if (questions.length === 0) {
                 container.innerHTML = `<div class="text-center py-10 text-slate-400 text-sm">Belum ada soal pada paket quiz ini. Upload PDF soal PG atau tambah manual di samping.</div>`;
@@ -1323,6 +1339,50 @@ function jsonResponse(obj) {
             syncAllToGoogleSheets(true);
         }
 
+        let deleteAllConfirmTimer = null;
+        function deleteAllQuestionsInQuiz() {
+            const quizId = document.getElementById('target-quiz-select').value;
+            const quiz = appState.quizzes.find(q => q.id === quizId);
+            if (!quiz) return showToast('Pilih paket quiz terlebih dahulu.', 'warning');
+            if (!quiz.questions || quiz.questions.length === 0) return showToast('Daftar soal sudah kosong.', 'info');
+
+            const btn = document.getElementById('btn-delete-all-questions');
+            const total = quiz.questions.length;
+
+            // Gunakan konfirmasi 2-klik aman (bebas dari dialog confirm() browser yang diblokir iframe)
+            if (btn && btn.dataset.confirm !== 'true') {
+                btn.dataset.confirm = 'true';
+                btn.className = 'text-xs bg-rose-600 hover:bg-rose-700 text-white border border-rose-700 font-bold px-3 py-2 rounded-lg flex items-center gap-1.5 shadow-sm transition-all animate-pulse';
+                btn.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> <span>Klik Lagi untuk Hapus (${total} Soal)</span>`;
+                showToast(`Klik tombol sekali lagi dalam 4 detik untuk menghapus semua (${total}) soal.`, 'warning');
+
+                clearTimeout(deleteAllConfirmTimer);
+                deleteAllConfirmTimer = setTimeout(() => {
+                    if (btn) {
+                        btn.dataset.confirm = 'false';
+                        btn.className = 'text-xs bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 transition-all';
+                        btn.innerHTML = `<i class="fa-solid fa-trash-can"></i> <span>Hapus All</span>`;
+                    }
+                }, 4000);
+                return;
+            }
+
+            clearTimeout(deleteAllConfirmTimer);
+            if (btn) {
+                btn.dataset.confirm = 'false';
+                btn.className = 'text-xs bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 transition-all';
+                btn.innerHTML = `<i class="fa-solid fa-trash-can"></i> <span>Hapus All</span>`;
+            }
+
+            quiz.questions = [];
+            saveLocalState();
+            populateTargetQuizDropdown();
+            renderAdminQuizList();
+            renderStudentQuizGrid();
+            showToast(`Seluruh (${total}) soal berhasil dihapus dari quiz!`, 'success');
+            syncAllToGoogleSheets(true);
+        }
+
         let selectedPdfFile = null;
         function handlePdfFileSelect(e) {
             const file = e.target.files[0];
@@ -1332,6 +1392,8 @@ function jsonResponse(obj) {
             }
             selectedPdfFile = file;
             document.getElementById('pdf-file-label').textContent = file.name;
+            const regenBtn = document.getElementById('btn-regenerate-pdf');
+            if (regenBtn) regenBtn.classList.add('hidden');
         }
 
         // Ekstraksi PDF Cerdas: Mendukung Layout 1-Kolom & 2-Kolom + Deteksi Pangkat/Subskrip Koordinat Y
@@ -1628,77 +1690,8 @@ function jsonResponse(obj) {
             });
         }
 
-        // Ekstraksi Soal PG + Kunci Jawaban + Auto-LaTeX menggunakan Gemini API (gemini-3-flash-preview)
-        async function extractQuizWithGeminiAPI(file, maxLimit) {
-            const apiKey = (appState.geminiApiKey || '').trim();
-            const isGitHubOrExternal = window.location.hostname.includes('github.io') || (window.location.protocol === 'https:' && !window.location.hostname.includes('googleusercontent') && !window.location.hostname.includes('google'));
-
-            if (!apiKey && isGitHubOrExternal) {
-                throw new Error('NO_API_KEY_EXTERNAL');
-            }
-
-            const base64Pdf = await fileToBase64(file);
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-
-            const limitInstruction = maxLimit > 0
-                ? `Ambil maksimal ${maxLimit} soal pertama dari dokumen.`
-                : `Ekstrak SELURUH nomor soal pilihan ganda yang ada di dokumen tanpa terlewat satu pun (misal jika ada 25 atau 40 soal, ekstrak semuanya secara berurutan).`;
-
-            const systemPrompt = `Anda adalah ahli ekstraksi naskah ujian dan editor LaTeX matematika/sains.
-Tugas Anda:
-1. Baca dokumen PDF soal pilihan ganda yang dilampirkan secara teliti (termasuk tata letak 1 kolom maupun 2 kolom).
-2. Ekstrak persis soal pilihan ganda asli beserta 4 opsi jawabannya (A, B, C, D) tanpa mengarang atau mengubah makna soal.
-3. ${limitInstruction}
-4. KONVERSI SEMUA EKSPRESI MATEMATIKA, FISIKA, DAN KIMIA KE FORMAT LATEX STANDAR ($ ... $) YANG RAPI!
-   - Gunakan tanda dollar tunggal $...$ untuk rumus inline, contoh: $\\frac{1}{2}$, $\\sqrt{x^2 + y^2}$, $2x^2 + 5x - 3 = 0$, $\\sin 30^\\circ$, $H_2SO_4$, $10^{-3}$.
-   - Pastikan perintah LaTeX seperti \\frac, \\sqrt, \\times, \\div, \\pi, \\theta, \\alpha, \\beta, \\Delta, \\leq, \\geq, \\neq, ^, _ dibungkus dengan benar di dalam $...$.
-   - Jika opsi jawaban berupa angka atau rumus matematika, tulis dengan format LaTeX yang bersih, misal: "$x = 3$" atau "$\\frac{3}{4}$".
-5. DETEKSI KUNCI JAWABAN:
-   - Periksa apakah di bagian akhir dokumen, di halaman tersendiri, atau di bawah tiap soal terdapat daftar "Kunci Jawaban" (misal: 1. A, 2. C, 3. D) atau penanda jawaban benar.
-   - Cocokkan kunci jawaban ke masing-masing soal dan isi "correctIndex" (0 untuk A, 1 untuk B, 2 untuk C, 3 untuk D) serta set "hasDetectedKey" ke true.
-   - Jika dokumen PDF sama sekali tidak mencantumkan kunci jawaban untuk soal tersebut, tentukan jawaban yang paling benar berdasarkan ilmu pengetahuan dan set "hasDetectedKey" ke false.`;
-
-            const payload = {
-                systemInstruction: {
-                    parts: [{ text: systemPrompt }]
-                },
-                contents: [
-                    {
-                        role: 'user',
-                        parts: [
-                            { text: 'Ekstrak seluruh soal pilihan ganda dari PDF ini, cocokkan kunci jawabannya, dan tulis seluruh notasi matematika/sains menggunakan format LaTeX ($...$) yang rapi.' },
-                            {
-                                inlineData: {
-                                    mimeType: 'application/pdf',
-                                    data: base64Pdf
-                                }
-                            }
-                        ]
-                    }
-                ],
-                generationConfig: {
-                    temperature: 0.1,
-                    responseMimeType: 'application/json',
-                    responseSchema: {
-                        type: 'ARRAY',
-                        items: {
-                            type: 'OBJECT',
-                            properties: {
-                                question: { type: 'STRING' },
-                                options: {
-                                    type: 'ARRAY',
-                                    items: { type: 'STRING' }
-                                },
-                                correctIndex: { type: 'INTEGER' },
-                                hasDetectedKey: { type: 'BOOLEAN' }
-                            },
-                            required: ['question', 'options', 'correctIndex', 'hasDetectedKey']
-                        }
-                    }
-                }
-            };
-
-            // Panggilan API dengan exponential backoff untuk keandalan
+        // Helper pemanggil Gemini API dengan Exponential Backoff & maxOutputTokens tinggi
+        async function callGeminiExtractChunk(apiUrl, payload) {
             let lastError = null;
             const delays = [1000, 2000, 4000];
             for (let attempt = 0; attempt <= delays.length; attempt++) {
@@ -1723,24 +1716,7 @@ Tugas Anda:
                         throw new Error('Respons Gemini AI kosong.');
                     }
 
-                    const parsed = JSON.parse(rawJsonText);
-                    if (!Array.isArray(parsed) || parsed.length === 0) {
-                        throw new Error('Gemini AI tidak menemukan soal pilihan ganda di PDF.');
-                    }
-
-                    return parsed.map(item => {
-                        const opts = Array.isArray(item.options) ? item.options.slice(0, 4) : [];
-                        while (opts.length < 4) opts.push('-');
-                        const cIdx = (typeof item.correctIndex === 'number' && item.correctIndex >= 0 && item.correctIndex <= 3)
-                            ? item.correctIndex
-                            : 0;
-                        return {
-                            question: String(item.question || '').trim(),
-                            options: opts.map(o => String(o || '-').trim()),
-                            correctIndex: cIdx,
-                            hasDetectedKey: Boolean(item.hasDetectedKey)
-                        };
-                    });
+                    return JSON.parse(rawJsonText);
                 } catch (err) {
                     lastError = err;
                     if (err.message.includes('API Key Gemini tidak valid') || attempt === delays.length) {
@@ -1752,28 +1728,249 @@ Tugas Anda:
             throw lastError;
         }
 
-        async function generateQuizFromPDF() {
+        // Ekstraksi Soal PG + Kunci Jawaban + Auto-LaTeX menggunakan Gemini API (Batch per Halaman agar 100% Soal Terekstrak)
+        async function extractQuizWithGeminiAPI(file, maxLimit, onProgress, deepScan = false) {
+            const apiKey = (appState.geminiApiKey || '').trim();
+            const isGitHubOrExternal = window.location.hostname.includes('github.io') || (window.location.protocol === 'https:' && !window.location.hostname.includes('googleusercontent') && !window.location.hostname.includes('google'));
+
+            if (!apiKey && isGitHubOrExternal) {
+                throw new Error('NO_API_KEY_EXTERNAL');
+            }
+
+            // Ekstrak teks terstruktur per halaman menggunakan PDF.js agar Gemini dapat memproses per batch halaman tanpa terpotong limit token
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            const pageTexts = [];
+
+            for (let p = 1; p <= pdf.numPages; p++) {
+                const page = await pdf.getPage(p);
+                const viewport = page.getViewport({ scale: 1.0 });
+                const midX = viewport.width * 0.48;
+                const tc = await page.getTextContent();
+                const items = tc.items.filter(it => it.str && it.str.trim());
+
+                const buildLines = (list) => {
+                    const map = [];
+                    list.forEach(it => {
+                        const y = it.transform[5];
+                        const x = it.transform[4];
+                        let line = map.find(l => Math.abs(l.y - y) <= 5.5);
+                        if (!line) { line = { y, items: [] }; map.push(line); }
+                        line.items.push({ x, y, str: it.str });
+                    });
+                    map.sort((a, b) => b.y - a.y);
+                    return map.map(l => {
+                        l.items.sort((a, b) => a.x - b.x);
+                        return l.items.map(i => i.str.trim()).join(' ');
+                    }).join('\n');
+                };
+
+                const leftItems = items.filter(it => it.transform[4] < midX + 5);
+                const rightItems = items.filter(it => it.transform[4] >= midX + 5);
+                const isTwoCol = leftItems.length >= 8 && rightItems.length >= 8;
+
+                const txt = isTwoCol
+                    ? `${buildLines(leftItems)}\n${buildLines(rightItems)}`
+                    : buildLines(items);
+                pageTexts.push(`--- HALAMAN ${p} ---\n${txt}`);
+            }
+
+            const fullText = pageTexts.join('\n\n');
+            const { keyMap } = extractAnswerKeyMapFromLines(fullText.split('\n'));
+
+            // Pada mode normal proses 2 halaman per batch; pada mode Regenerate (deepScan) proses 1 halaman per batch agar super teliti
+            const BATCH_SIZE = deepScan ? 1 : 2;
+            const batches = [];
+            for (let i = 0; i < pageTexts.length; i += BATCH_SIZE) {
+                batches.push(pageTexts.slice(i, i + BATCH_SIZE).join('\n\n'));
+            }
+
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            const allExtractedMap = new Map();
+
+            const systemPrompt = `Anda adalah ahli ekstraksi naskah ujian dan editor LaTeX matematika/sains yang sangat teliti.
+Tugas Anda:
+1. Ekstrak SEMUA soal pilihan ganda yang terdapat pada potongan teks dokumen ujian yang diberikan tanpa melewatkan satu nomor pun! Periksa urutan nomor soal secara cermat (1, 2, 3, ... sampai nomor terakhir).
+2. Sertakan nomor urut asli soal pada field "questionNumber" (integer).
+3. Ekstrak teks pertanyaan dan keempat opsi jawabannya (A, B, C, D) secara lengkap dan akurat.
+4. KONVERSI SEMUA EKSPRESI MATEMATIKA, FISIKA, DAN KIMIA KE FORMAT LATEX STANDAR ($ ... $) YANG RAPI!
+   - Gunakan tanda dollar tunggal $...$ untuk rumus inline, contoh: $\\frac{1}{2}$, $\\sqrt{x^2 + y^2}$, $2x^2 + 5x - 3 = 0$, $\\sin 30^\\circ$, $H_2SO_4$, $10^{-3}$.
+   - Pastikan perintah LaTeX seperti \\frac, \\sqrt, \\times, \\div, \\pi, \\theta, \\alpha, \\beta, \\Delta, \\leq, \\geq, \\neq, ^, _ dibungkus dengan benar di dalam $...$.
+5. DETEKSI KUNCI JAWABAN:
+   - Jika pada teks terdapat keterangan jawaban benar atau daftar kunci jawaban, isi "correctIndex" (0=A, 1=B, 2=C, 3=D) dan set "hasDetectedKey" ke true.
+   - Jika belum tercantum pada potongan halaman ini, tentukan jawaban yang paling benar secara ilmiah dan set "hasDetectedKey" ke false.
+   - JANGAN mengembalikan bagian daftar "Kunci Jawaban" di akhir halaman sebagai soal baru!`;
+
+            for (let bIdx = 0; bIdx < batches.length; bIdx++) {
+                if (onProgress) {
+                    onProgress(`${deepScan ? '[Regenerate Deep-Scan] ' : ''}Gemini AI mengekstrak bagian ${bIdx + 1} dari ${batches.length}...`);
+                }
+
+                const payload = {
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                    contents: [{
+                        role: 'user',
+                        parts: [{
+                            text: `Berikut adalah teks naskah soal (Bagian ${bIdx + 1}/${batches.length}). Ekstrak SELURUH soal pilihan ganda di dalamnya tanpa ada satu pun nomor yang terlewat beserta opsi A-D dalam format LaTeX ($...$):\n\n${batches[bIdx]}`
+                        }]
+                    }],
+                    generationConfig: {
+                        temperature: deepScan ? 0.15 : 0.1,
+                        maxOutputTokens: 8192,
+                        responseMimeType: 'application/json',
+                        responseSchema: {
+                            type: 'ARRAY',
+                            items: {
+                                type: 'OBJECT',
+                                properties: {
+                                    questionNumber: { type: 'INTEGER' },
+                                    question: { type: 'STRING' },
+                                    options: {
+                                        type: 'ARRAY',
+                                        items: { type: 'STRING' }
+                                    },
+                                    correctIndex: { type: 'INTEGER' },
+                                    hasDetectedKey: { type: 'BOOLEAN' }
+                                },
+                                required: ['questionNumber', 'question', 'options', 'correctIndex', 'hasDetectedKey']
+                            }
+                        }
+                    }
+                };
+
+                const batchResult = await callGeminiExtractChunk(apiUrl, payload);
+                if (Array.isArray(batchResult)) {
+                    batchResult.forEach(item => {
+                        const qNum = Number(item.questionNumber) || (allExtractedMap.size + 1);
+                        const opts = Array.isArray(item.options) ? item.options.slice(0, 4) : [];
+                        while (opts.length < 4) opts.push('-');
+
+                        // Gabungkan kunci jawaban dari halaman akhir PDF jika terdeteksi
+                        let cIdx = (typeof item.correctIndex === 'number' && item.correctIndex >= 0 && item.correctIndex <= 3)
+                            ? item.correctIndex
+                            : 0;
+                        let detected = Boolean(item.hasDetectedKey);
+                        if (keyMap[qNum] !== undefined) {
+                            cIdx = keyMap[qNum];
+                            detected = true;
+                        }
+
+                        if (item.question && item.question.trim().length >= 2) {
+                            allExtractedMap.set(qNum, {
+                                questionNumber: qNum,
+                                question: String(item.question).trim(),
+                                options: opts.map(o => String(o || '-').trim()),
+                                correctIndex: cIdx,
+                                hasDetectedKey: detected
+                            });
+                        }
+                    });
+                }
+
+                // Hentikan lebih awal jika user membatasi jumlah maksimal soal
+                if (maxLimit > 0 && allExtractedMap.size >= maxLimit) {
+                    break;
+                }
+            }
+
+            // Jika PDF berupa gambar/scan (teks PDF.js kosong) atau mode deepScan namun jumlah masih sedikit, kirim langsung file PDF binary ke Gemini
+            if (allExtractedMap.size === 0 || (deepScan && allExtractedMap.size < 5)) {
+                if (onProgress) onProgress('Memindai visual langsung seluruh halaman PDF dengan Gemini AI...');
+                const base64Pdf = await fileToBase64(file);
+                const fallbackPayload = {
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                    contents: [{
+                        role: 'user',
+                        parts: [
+                            { text: 'Ekstrak SELURUH soal pilihan ganda dari dokumen PDF ini tanpa ada yang terlewat, cocokkan kunci jawabannya, dan rapikan rumus ke LaTeX ($...$).' },
+                            { inlineData: { mimeType: 'application/pdf', data: base64Pdf } }
+                        ]
+                    }],
+                    generationConfig: {
+                        temperature: 0.1,
+                        maxOutputTokens: 8192,
+                        responseMimeType: 'application/json',
+                        responseSchema: {
+                            type: 'ARRAY',
+                            items: {
+                                type: 'OBJECT',
+                                properties: {
+                                    questionNumber: { type: 'INTEGER' },
+                                    question: { type: 'STRING' },
+                                    options: { type: 'ARRAY', items: { type: 'STRING' } },
+                                    correctIndex: { type: 'INTEGER' },
+                                    hasDetectedKey: { type: 'BOOLEAN' }
+                                },
+                                required: ['questionNumber', 'question', 'options', 'correctIndex', 'hasDetectedKey']
+                            }
+                        }
+                    }
+                };
+                const visualResult = await callGeminiExtractChunk(apiUrl, fallbackPayload);
+                if (Array.isArray(visualResult)) {
+                    visualResult.forEach((item, idx) => {
+                        const qNum = Number(item.questionNumber) || (idx + 1);
+                        const opts = Array.isArray(item.options) ? item.options.slice(0, 4) : [];
+                        while (opts.length < 4) opts.push('-');
+                        allExtractedMap.set(qNum, {
+                            questionNumber: qNum,
+                            question: String(item.question || '').trim(),
+                            options: opts.map(o => String(o || '-').trim()),
+                            correctIndex: (typeof item.correctIndex === 'number' && item.correctIndex >= 0 && item.correctIndex <= 3) ? item.correctIndex : 0,
+                            hasDetectedKey: Boolean(item.hasDetectedKey)
+                        });
+                    });
+                }
+            }
+
+            const sortedQuestions = Array.from(allExtractedMap.values())
+                .sort((a, b) => a.questionNumber - b.questionNumber);
+
+            if (sortedQuestions.length === 0) {
+                throw new Error('Gemini AI tidak menemukan soal pilihan ganda di dalam file PDF.');
+            }
+
+            return sortedQuestions;
+        }
+
+        function regenerateQuizFromPDF() {
+            if (!selectedPdfFile) {
+                return showToast('Pilih file PDF terlebih dahulu untuk di-regenerate.', 'warning');
+            }
+            // Otomatis set mode impor ke "replace" agar hasil regenerate menggantikan hasil ekstraksi sebelumnya yang kurang lengkap
+            const modeSelect = document.getElementById('pdf-import-mode');
+            if (modeSelect) modeSelect.value = 'replace';
+            generateQuizFromPDF(true);
+        }
+
+        async function generateQuizFromPDF(isRegenerate = false) {
             const quizId = document.getElementById('target-quiz-select').value;
             const quiz = appState.quizzes.find(q => q.id === quizId);
             if (!quiz) return showToast('Pilih paket quiz target terlebih dahulu!', 'warning');
             if (!selectedPdfFile) return showToast('Pilih file PDF soal pilihan ganda terlebih dahulu!', 'warning');
 
             const maxLimit = parseInt(document.getElementById('ai-num-questions').value, 10) || 0;
-            const importMode = document.getElementById('pdf-import-mode').value;
+            const importMode = isRegenerate ? 'replace' : document.getElementById('pdf-import-mode').value;
             const loadingBox = document.getElementById('pdf-loading-box');
             const loadingText = document.getElementById('pdf-loading-text');
             const btn = document.getElementById('btn-generate-pdf');
+            const regenBtn = document.getElementById('btn-regenerate-pdf');
 
             btn.disabled = true;
+            if (regenBtn) regenBtn.disabled = true;
             loadingBox.classList.remove('hidden');
-            loadingText.textContent = 'Gemini AI sedang membaca PDF, mengekstrak soal & merapikan rumus ke LaTeX...';
+            loadingText.textContent = isRegenerate
+                ? 'Menjalankan Regenerate Ulang (Pemindaian 1 halaman/batch agar seluruh soal terbaca)...'
+                : 'Gemini AI sedang membaca seluruh halaman PDF & menyiapkan ekstraksi...';
 
             try {
                 let extractedQuestions = [];
                 let usedGemini = false;
 
                 try {
-                    extractedQuestions = await extractQuizWithGeminiAPI(selectedPdfFile, maxLimit);
+                    extractedQuestions = await extractQuizWithGeminiAPI(selectedPdfFile, maxLimit, (statusMsg) => {
+                        loadingText.textContent = statusMsg;
+                    }, isRegenerate);
                     usedGemini = true;
                 } catch (aiErr) {
                     // Jika di GitHub Pages dan belum isi API Key, fallback ke parser lokal
@@ -1817,6 +2014,9 @@ Tugas Anda:
                 renderAdminQuizList();
                 renderStudentQuizGrid();
 
+                // Tampilkan tombol Regenerate agar admin mudah mengulang ekstraksi jika jumlah soal dirasa belum lengkap
+                if (regenBtn) regenBtn.classList.remove('hidden');
+
                 const engineLabel = usedGemini ? 'Gemini AI (Auto-LaTeX)' : 'Parser Lokal (Isi Gemini API Key di Tab 4 untuk akurasi AI)';
                 const keyInfo = matchedKeysCount > 0
                     ? `${matchedKeysCount} kunci jawaban dicocokkan!`
@@ -1825,9 +2025,11 @@ Tugas Anda:
                 showToast(`[${engineLabel}] Berhasil mengonversi ${finalQuestions.length} soal! ${keyInfo}`, 'success');
                 syncAllToGoogleSheets(true);
             } catch (err) {
+                if (regenBtn) regenBtn.classList.remove('hidden');
                 showToast(err.message || 'Gagal memproses file PDF.', 'error');
             } finally {
                 btn.disabled = false;
+                if (regenBtn) regenBtn.disabled = false;
                 loadingBox.classList.add('hidden');
             }
         }
@@ -2303,8 +2505,10 @@ Tugas Anda:
             setCorrectAnswerOption,
             handleAddManualQuestion,
             deleteQuestion,
+            deleteAllQuestionsInQuiz,
             handlePdfFileSelect,
             generateQuizFromPDF,
+            regenerateQuizFromPDF,
             refreshStudentQuizzes,
             openStudentQuizLogin,
             backToQuizList,
