@@ -677,7 +677,7 @@
                                 <span class="w-3 h-3 rounded-full bg-rose-500"></span>
                                 <span class="w-3 h-3 rounded-full bg-amber-500"></span>
                                 <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
-                                <span class="text-xs font-mono text-slate-300 ml-2">Code.gs (Google Apps Script)</span>
+                                <span class="text-xs font-mono text-slate-300 ml-2">Code.gs (Google Apps Script v2.0)</span>
                             </div>
                             <button onclick="copyGsCode()" class="bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all">
                                 <i class="fa-regular fa-copy"></i> Salin Kode GS
@@ -698,8 +698,18 @@
 
     <!-- Simpan Kode GS dalam template tersembunyi agar aman dari parser JS di GitHub Pages -->
     <script type="text/plain" id="raw-gs-code-template">/**
- * BACKEND DATABASE GOOGLE SHEETS UNTUK EDUQUIZ
- * Simpan kode ini di Extensions > Apps Script lalu Deploy sebagai Web App (Access: Anyone)
+ * ============================================================================
+ * EDUQUIZ PRO - GOOGLE APPS SCRIPT DATABASE BACKEND (Code.gs - VERSI TERBARU)
+ * ============================================================================
+ * Mendukung penuh:
+ * - Manajemen Paket Quiz & Pengaturan Durasi Waktu Per Kuis (duration)
+ * - Penyimpanan Soal Pilihan Ganda, Formula LaTeX, Kunci Jawaban & Gambar Soal (image)
+ * - Pencatatan Hasil Pengerjaan CBT TKA Siswa, Detail Analisis Butir Soal & Hapus Rekap (syncRecaps)
+ *
+ * Cara Pemasangan / Update:
+ * 1. Buka Google Sheets Anda > menu Extensions (Ekstensi) > Apps Script.
+ * 2. Ganti seluruh kode lama dengan kode terbaru ini, lalu klik Save (Ctrl+S).
+ * 3. Klik Deploy > Manage deployments > ikon Pensil (Edit) > pilih Version: "New version" > Deploy.
  */
 
 function doGet(e) {
@@ -712,125 +722,228 @@ function doGet(e) {
     const questions = getSheetData(ss.getSheetByName('Questions'));
     const recaps = getSheetData(ss.getSheetByName('Recaps'));
 
-    // Gabungkan soal ke masing-masing quiz
+    // Relasikan daftar soal (beserta gambar & kunci jawaban) ke masing-masing paket quiz
     const structuredQuizzes = quizzes.map(function(q) {
       const qList = questions
         .filter(function(item) { return String(item.quizId) === String(q.id); })
         .map(function(item) {
           return {
-            id: String(item.id),
-            question: String(item.question),
+            id: String(item.id || ''),
+            question: String(item.question || ''),
             image: item.image ? String(item.image) : '',
-            options: [item.optA, item.optB, item.optC, item.optD],
-            correctIndex: Number(item.correctIndex)
+            options: [
+              String(item.optA !== undefined ? item.optA : ''),
+              String(item.optB !== undefined ? item.optB : ''),
+              String(item.optC !== undefined ? item.optC : ''),
+              String(item.optD !== undefined ? item.optD : '')
+            ],
+            correctIndex: Number(item.correctIndex) || 0
           };
         });
+
       return {
-        id: String(q.id),
-        title: String(q.title),
-        description: String(q.description),
+        id: String(q.id || ''),
+        title: String(q.title || 'Paket Quiz'),
+        description: String(q.description || ''),
         duration: Number(q.duration) || 15,
         questions: qList
       };
     });
 
-    return jsonResponse({ status: 'success', quizzes: structuredQuizzes, recaps: recaps });
+    // Pastikan format data rekap rapi saat ditarik ke Dashboard Admin
+    const formattedRecaps = recaps.map(function(r) {
+      return {
+        timestamp: r.timestamp instanceof Date ? r.timestamp.toLocaleString('id-ID') : String(r.timestamp || ''),
+        studentName: String(r.studentName || ''),
+        studentClass: String(r.studentClass || ''),
+        quizTitle: String(r.quizTitle || ''),
+        correctCount: Number(r.correctCount) || 0,
+        totalQuestions: Number(r.totalQuestions) || 0,
+        score: Number(r.score) || 0,
+        answersDetail: r.answersDetail || '[]'
+      };
+    });
+
+    return jsonResponse({
+      status: 'success',
+      quizzes: structuredQuizzes,
+      recaps: formattedRecaps
+    });
   }
-  return jsonResponse({ status: 'ok', message: 'EduQuiz GS Database Active' });
+
+  return jsonResponse({ status: 'ok', message: 'EduQuiz Pro GS Database Active (v2.0)' });
 }
 
 function doPost(e) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   initSheets(ss);
-  
+
   try {
     const data = JSON.parse(e.postData.contents);
     const action = data.action;
 
+    // 1. Sinkronisasi Paket Quiz, Durasi Waktu, Soal LaTeX & Gambar Soal dari Admin
     if (action === 'syncQuizzes') {
       const qSheet = ss.getSheetByName('Quizzes');
       const questSheet = ss.getSheetByName('Questions');
-      
-      // Bersihkan data lama & tulis ulang state terbaru
+
       qSheet.clearContents();
       qSheet.appendRow(['id', 'title', 'description', 'duration']);
-      
+      qSheet.getRange(1, 1, 1, 4).setFontWeight('bold');
+
       questSheet.clearContents();
       questSheet.appendRow(['id', 'quizId', 'question', 'optA', 'optB', 'optC', 'optD', 'correctIndex', 'image']);
+      questSheet.getRange(1, 1, 1, 9).setFontWeight('bold');
+
+      const quizRows = [];
+      const questionRows = [];
 
       (data.quizzes || []).forEach(function(quiz) {
-        qSheet.appendRow([quiz.id, quiz.title, quiz.description, quiz.duration]);
+        quizRows.push([
+          String(quiz.id || ''),
+          String(quiz.title || ''),
+          String(quiz.description || ''),
+          Number(quiz.duration) || 15
+        ]);
+
         (quiz.questions || []).forEach(function(q) {
-          questSheet.appendRow([
-            q.id, quiz.id, q.question,
-            q.options[0], q.options[1], q.options[2], q.options[3],
-            q.correctIndex, q.image || ''
+          const opts = Array.isArray(q.options) ? q.options : ['', '', '', ''];
+          // Google Sheets memiliki batas 50.000 karakter per sel; pastikan gambar aman disimpan
+          let imgVal = q.image ? String(q.image) : '';
+          if (imgVal.length > 49500) {
+            imgVal = '';
+          }
+
+          questionRows.push([
+            String(q.id || ''),
+            String(quiz.id || ''),
+            String(q.question || ''),
+            String(opts[0] || ''),
+            String(opts[1] || ''),
+            String(opts[2] || ''),
+            String(opts[3] || ''),
+            Number(q.correctIndex) || 0,
+            imgVal
           ]);
         });
       });
 
-      return jsonResponse({ status: 'success', message: 'Data Quiz & Soal berhasil disinkronkan!' });
+      if (quizRows.length > 0) {
+        qSheet.getRange(2, 1, quizRows.length, 4).setValues(quizRows);
+      }
+      if (questionRows.length > 0) {
+        questSheet.getRange(2, 1, questionRows.length, 9).setValues(questionRows);
+      }
+
+      return jsonResponse({ status: 'success', message: 'Seluruh Quiz, Waktu & Soal berhasil disinkronkan!' });
     }
 
+    // 2. Simpan Hasil Pengerjaan CBT TKA Siswa ke Sheet Recaps
     if (action === 'submitRecap') {
       const rSheet = ss.getSheetByName('Recaps');
-      const r = data.recap;
+      const r = data.recap || {};
+      const detailStr = typeof r.answersDetail === 'string'
+        ? r.answersDetail
+        : JSON.stringify(r.answersDetail || []);
+
       rSheet.appendRow([
-        r.timestamp, r.studentName, r.studentClass, r.quizTitle,
-        r.correctCount, r.totalQuestions, r.score,
-        JSON.stringify(r.answersDetail || [])
+        String(r.timestamp || new Date().toLocaleString('id-ID')),
+        String(r.studentName || ''),
+        String(r.studentClass || ''),
+        String(r.quizTitle || ''),
+        Number(r.correctCount) || 0,
+        Number(r.totalQuestions) || 0,
+        Number(r.score) || 0,
+        detailStr.length <= 49500 ? detailStr : '[]'
       ]);
-      return jsonResponse({ status: 'success', message: 'Nilai & analisis siswa tersimpan!' });
+      return jsonResponse({ status: 'success', message: 'Nilai & analisis siswa berhasil disimpan!' });
     }
 
+    // 3. Sinkronisasi Penghapusan / Pembaruan Data Rekap Siswa (Hapus Satuan / Terpilih / Hapus All)
     if (action === 'syncRecaps') {
       const rSheet = ss.getSheetByName('Recaps');
       rSheet.clearContents();
       rSheet.appendRow(['timestamp', 'studentName', 'studentClass', 'quizTitle', 'correctCount', 'totalQuestions', 'score', 'answersDetail']);
+      rSheet.getRange(1, 1, 1, 8).setFontWeight('bold');
+
+      const recapRows = [];
       (data.recaps || []).slice().reverse().forEach(function(r) {
-        rSheet.appendRow([
-          r.timestamp, r.studentName, r.studentClass, r.quizTitle,
-          r.correctCount, r.totalQuestions, r.score,
-          typeof r.answersDetail === 'string' ? r.answersDetail : JSON.stringify(r.answersDetail || [])
+        const detailStr = typeof r.answersDetail === 'string'
+          ? r.answersDetail
+          : JSON.stringify(r.answersDetail || []);
+        recapRows.push([
+          String(r.timestamp || ''),
+          String(r.studentName || ''),
+          String(r.studentClass || ''),
+          String(r.quizTitle || ''),
+          Number(r.correctCount) || 0,
+          Number(r.totalQuestions) || 0,
+          Number(r.score) || 0,
+          detailStr.length <= 49500 ? detailStr : '[]'
         ]);
       });
-      return jsonResponse({ status: 'success', message: 'Data rekap berhasil diperbarui!' });
+
+      if (recapRows.length > 0) {
+        rSheet.getRange(2, 1, recapRows.length, 8).setValues(recapRows);
+      }
+
+      return jsonResponse({ status: 'success', message: 'Data rekap siswa berhasil diperbarui di Spreadsheet!' });
     }
 
-    return jsonResponse({ status: 'error', message: 'Action tidak dikenali' });
+    return jsonResponse({ status: 'error', message: 'Action tidak dikenali.' });
   } catch (err) {
     return jsonResponse({ status: 'error', message: err.toString() });
   }
 }
 
+// Inisialisasi otomatis 3 tabel (Sheet) & perbarui header kolom jika menggunakan versi lama
 function initSheets(ss) {
-  const required = {
+  const schema = {
     'Quizzes': ['id', 'title', 'description', 'duration'],
     'Questions': ['id', 'quizId', 'question', 'optA', 'optB', 'optC', 'optD', 'correctIndex', 'image'],
     'Recaps': ['timestamp', 'studentName', 'studentClass', 'quizTitle', 'correctCount', 'totalQuestions', 'score', 'answersDetail']
   };
-  Object.keys(required).forEach(function(name) {
-    let sheet = ss.getSheetByName(name);
+
+  Object.keys(schema).forEach(function(sheetName) {
+    let sheet = ss.getSheetByName(sheetName);
+    const cols = schema[sheetName];
     if (!sheet) {
-      sheet = ss.insertSheet(name);
-      sheet.appendRow(required[name]);
+      sheet = ss.insertSheet(sheetName);
+      sheet.appendRow(cols);
+      sheet.getRange(1, 1, 1, cols.length).setFontWeight('bold');
+    } else if (sheet.getLastRow() === 0) {
+      sheet.appendRow(cols);
+      sheet.getRange(1, 1, 1, cols.length).setFontWeight('bold');
+    } else {
+      // Pastikan kolom baru (misal kolom 'image' di Questions atau 'answersDetail' di Recaps) tersedia
+      const currentHeaders = sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), cols.length)).getValues()[0];
+      cols.forEach(function(colName, idx) {
+        if (!currentHeaders[idx]) {
+          sheet.getRange(1, idx + 1).setValue(colName).setFontWeight('bold');
+        }
+      });
     }
   });
 }
 
+// Helper membaca baris sheet menjadi array of objects
 function getSheetData(sheet) {
   const rows = sheet.getDataRange().getValues();
   if (rows.length <= 1) return [];
   const headers = rows[0];
   return rows.slice(1).map(function(row) {
     let obj = {};
-    headers.forEach(function(h, i) { obj[h] = row[i]; });
+    headers.forEach(function(h, i) {
+      if (h) obj[h] = row[i];
+    });
     return obj;
   });
 }
 
+// Helper mengembalikan response JSON
 function jsonResponse(obj) {
-  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
 }</script>
 
     <!-- ========================================================= -->
