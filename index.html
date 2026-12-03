@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EduQuiz AI - Platform Kuis Interaktif & Auto-PDF Generator</title>
+    <title>EduQuiz - Platform Kuis Interaktif & Auto-PDF Converter</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter -->
@@ -41,7 +41,7 @@
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
 
-    <!-- Toast Notification Container (Pengganti alert) -->
+    <!-- Toast Notification Container -->
     <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
 
     <!-- Navbar Utama -->
@@ -52,8 +52,8 @@
                     <i class="fa-solid fa-graduation-cap"></i>
                 </div>
                 <div>
-                    <h1 class="font-bold text-lg text-slate-900 leading-tight">EduQuiz <span class="text-brand-600">AI</span></h1>
-                    <p class="text-xs text-slate-500 hidden sm:block">Smart Interactive Quiz & Google Sheets DB</p>
+                    <h1 class="font-bold text-lg text-slate-900 leading-tight">EduQuiz <span class="text-brand-600">Pro</span></h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">Smart PDF-to-Quiz Converter & Google Sheets DB</p>
                 </div>
             </div>
 
@@ -80,7 +80,7 @@
             <div id="student-db-banner" class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center justify-between gap-4 hidden">
                 <div class="flex items-center gap-3 text-amber-800 text-sm">
                     <i class="fa-solid fa-database text-lg"></i>
-                    <span>Aplikasi berjalan dalam <b>Mode Penyimpanan Lokal (Demo)</b>. Hubungkan URL Google Apps Script di Mode Admin untuk sinkronisasi cloud.</span>
+                    <span>Aplikasi berjalan dalam <b>Mode Penyimpanan Lokal</b>. Hubungkan URL Google Apps Script di Mode Admin untuk sinkronisasi cloud.</span>
                 </div>
             </div>
 
@@ -208,7 +208,7 @@
         <!-- 2. MODE ADMIN                                             -->
         <!-- ========================================================= -->
         <section id="view-admin" class="hidden space-y-6">
-            <!-- FORM LOGIN ADMIN (Tampil jika belum terautentikasi) -->
+            <!-- FORM LOGIN ADMIN -->
             <div id="admin-login-gate" class="max-w-md mx-auto bg-white rounded-2xl shadow-lg border border-slate-200 p-6 sm:p-8 my-6">
                 <div class="w-12 h-12 bg-brand-100 text-brand-600 rounded-2xl flex items-center justify-center text-xl mb-4">
                     <i class="fa-solid fa-lock"></i>
@@ -227,7 +227,7 @@
                 </form>
             </div>
 
-            <!-- KONTEN DASHBOARD ADMIN (Tampil setelah login berhasil) -->
+            <!-- KONTEN DASHBOARD ADMIN -->
             <div id="admin-dashboard-content" class="hidden space-y-6">
                 <!-- Navigasi Tab Admin + Tombol Logout -->
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4 overflow-x-auto">
@@ -236,7 +236,7 @@
                             <i class="fa-solid fa-folder-plus"></i> 1. Buat Quiz
                         </button>
                         <button onclick="switchAdminTab('buat-soal')" id="tab-buat-soal" class="py-4 text-sm text-slate-500 hover:text-slate-800 flex items-center gap-2">
-                            <i class="fa-solid fa-wand-magic-sparkles"></i> 2. Buat Soal (Auto PDF & Manual)
+                            <i class="fa-solid fa-file-import"></i> 2. Buat Soal (Auto PDF & Manual)
                         </button>
                         <button onclick="switchAdminTab('rekap-jawaban')" id="tab-rekap-jawaban" class="py-4 text-sm text-slate-500 hover:text-slate-800 flex items-center gap-2">
                             <i class="fa-solid fa-chart-column"></i> 3. Rekap Jawaban
@@ -290,7 +290,7 @@
 
                 <!-- TAB 2: BUAT SOAL (AUTO UPLOAD PDF + MANUAL) -->
                 <div id="panel-buat-soal" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    <!-- Kolom Kiri: Pilih Target Quiz, Generator PDF & Form Manual -->
+                    <!-- Kolom Kiri: Pilih Target Quiz, Ekstraktor PDF & Form Manual -->
                     <div class="lg:col-span-5 space-y-6">
                         <!-- Pilih Paket Quiz Target -->
                         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
@@ -303,15 +303,15 @@
                             </select>
                         </div>
 
-                        <!-- AI Auto-PDF to Quiz Generator -->
+                        <!-- Smart PDF-to-Quiz Converter (100% Tanpa API Key) -->
                         <div class="bg-gradient-to-br from-indigo-600 to-brand-700 text-white rounded-2xl shadow-md p-6">
                             <div class="flex items-center gap-3 mb-2">
                                 <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-lg">
                                     <i class="fa-solid fa-file-pdf"></i>
                                 </div>
                                 <div>
-                                    <h3 class="font-bold text-base">AI PDF-to-Quiz Generator</h3>
-                                    <p class="text-xs text-indigo-100">Upload materi PDF, otomatis jadi soal pilihan ganda!</p>
+                                    <h3 class="font-bold text-base">Auto PDF-to-Quiz Converter</h3>
+                                    <p class="text-xs text-indigo-100">Ekstrak langsung soal PG & kunci jawaban dari PDF (Tanpa API Key)</p>
                                 </div>
                             </div>
 
@@ -320,38 +320,44 @@
                                     <input type="file" id="pdf-upload-input" accept="application/pdf" class="hidden" onchange="handlePdfFileSelect(event)">
                                     <label for="pdf-upload-input" class="cursor-pointer flex flex-col items-center">
                                         <i class="fa-solid fa-cloud-arrow-up text-2xl mb-2"></i>
-                                        <span id="pdf-file-label" class="text-sm font-medium">Klik untuk pilih file PDF materi</span>
-                                        <span class="text-xs text-indigo-200 mt-1">Maksimal 10 halaman disarankan</span>
+                                        <span id="pdf-file-label" class="text-sm font-medium">Klik untuk pilih file PDF soal PG</span>
+                                        <span class="text-xs text-indigo-200 mt-1">Otomatis membaca nomor soal, opsi A-D & kunci jawaban</span>
                                     </label>
                                 </div>
 
                                 <div class="grid grid-cols-2 gap-3">
                                     <div>
-                                        <label class="block text-xs text-indigo-100 mb-1">Jumlah Soal</label>
+                                        <label class="block text-xs text-indigo-100 mb-1">Jumlah Soal Diambil</label>
                                         <select id="ai-num-questions" class="w-full px-3 py-2 rounded-xl bg-white/15 border border-white/20 text-white text-sm outline-none">
-                                            <option value="3" class="text-slate-900">3 Soal</option>
-                                            <option value="5" selected class="text-slate-900">5 Soal</option>
-                                            <option value="10" class="text-slate-900">10 Soal</option>
+                                            <option value="0" selected class="text-slate-900">Semua Soal di PDF (Otomatis)</option>
+                                            <option value="10" class="text-slate-900">Maksimal 10 Soal</option>
+                                            <option value="20" class="text-slate-900">Maksimal 20 Soal</option>
+                                            <option value="25" class="text-slate-900">Maksimal 25 Soal</option>
+                                            <option value="40" class="text-slate-900">Maksimal 40 Soal</option>
                                         </select>
                                     </div>
                                     <div>
-                                        <label class="block text-xs text-indigo-100 mb-1">Tingkat Kesulitan</label>
-                                        <select id="ai-difficulty" class="w-full px-3 py-2 rounded-xl bg-white/15 border border-white/20 text-white text-sm outline-none">
-                                            <option value="Mudah" class="text-slate-900">Mudah</option>
-                                            <option value="Sedang" selected class="text-slate-900">Sedang</option>
-                                            <option value="Sulit (HOTS)" class="text-slate-900">Sulit (HOTS)</option>
+                                        <label class="block text-xs text-indigo-100 mb-1">Mode Impor</label>
+                                        <select id="pdf-import-mode" class="w-full px-3 py-2 rounded-xl bg-white/15 border border-white/20 text-white text-sm outline-none">
+                                            <option value="append" selected class="text-slate-900">Tambahkan ke Quiz</option>
+                                            <option value="replace" class="text-slate-900">Ganti Semua Soal Lama</option>
                                         </select>
                                     </div>
                                 </div>
 
+                                <div class="bg-white/10 rounded-xl p-3 text-[11px] text-indigo-100 leading-relaxed">
+                                    <i class="fa-solid fa-lightbulb text-amber-300 mr-1"></i>
+                                    <b>Tips Format Kunci Jawaban di PDF:</b> Tulis daftar kunci di bagian bawah PDF (misal: <code>1. A, 2. C, 3. B...</code> atau <code>Kunci Jawaban: 1.A 2.C</code>) maupun tepat di bawah soal (<code>Jawaban: B</code>).
+                                </div>
+
                                 <button id="btn-generate-pdf" onclick="generateQuizFromPDF()" class="w-full bg-white text-indigo-700 hover:bg-indigo-50 font-bold py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-sm">
-                                    <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Soal Otomatis
+                                    <i class="fa-solid fa-bolt"></i> Konversi PDF Jadi Soal Quiz
                                 </button>
 
-                                <!-- Status Loading Ekstraksi & AI -->
+                                <!-- Status Loading Ekstraksi -->
                                 <div id="pdf-loading-box" class="hidden bg-black/20 rounded-xl p-3 flex items-center gap-3 text-xs">
                                     <div class="loader shrink-0"></div>
-                                    <span id="pdf-loading-text">Membaca teks dari PDF...</span>
+                                    <span id="pdf-loading-text">Membaca struktur soal & kunci jawaban dari PDF...</span>
                                 </div>
                             </div>
                         </div>
@@ -390,13 +396,16 @@
 
                     <!-- Kolom Kanan: Daftar Soal dalam Quiz Terpilih -->
                     <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-                        <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
-                            <h3 class="font-bold text-lg text-slate-900">Daftar Soal Terbentuk</h3>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+                            <div>
+                                <h3 class="font-bold text-lg text-slate-900">Daftar Soal Terbentuk</h3>
+                                <p class="text-xs text-slate-500">Klik pada opsi A/B/C/D di kartu soal jika ingin mengubah kunci jawaban secara cepat.</p>
+                            </div>
                             <button onclick="syncAllToGoogleSheets()" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 shadow-sm">
                                 <i class="fa-solid fa-cloud-arrow-up"></i> Sinkron ke Google Sheets
                             </button>
                         </div>
-                        <div id="admin-questions-list" class="space-y-4 max-h-[750px] overflow-y-auto pr-1">
+                        <div id="admin-questions-list" class="space-y-4 max-h-[780px] overflow-y-auto pr-1">
                             <!-- Kartu soal dirender di sini -->
                         </div>
                     </div>
@@ -483,20 +492,6 @@
                             </form>
                         </div>
 
-                        <!-- Pengaturan Gemini API Key (Untuk Hosting GitHub Pages) -->
-                        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-                            <h3 class="font-bold text-base text-slate-900 mb-2 flex items-center gap-2">
-                                <i class="fa-solid fa-key text-indigo-600"></i> Gemini API Key (Opsional untuk GitHub)
-                            </h3>
-                            <p class="text-xs text-slate-500 mb-3">Jika di-hosting di GitHub Pages, masukkan Gemini API Key Anda agar fitur <b>AI PDF-to-Quiz</b> menggunakan kecerdasan buatan penuh.</p>
-                            <form onsubmit="saveCustomApiKey(event)" class="flex gap-2">
-                                <input type="password" id="custom-gemini-key" placeholder="AIzaSy..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono outline-none focus:ring-2 focus:ring-brand-500">
-                                <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition-all">
-                                    Simpan Key
-                                </button>
-                            </form>
-                        </div>
-
                         <!-- Panduan Singkat Setup -->
                         <div class="bg-slate-900 text-slate-200 rounded-2xl p-6 text-xs space-y-3">
                             <h4 class="font-bold text-white text-sm flex items-center gap-2">
@@ -536,12 +531,12 @@
 
     <!-- Footer -->
     <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-400">
-        EduQuiz AI &bull; Full-Stack Interactive Quiz Platform dengan Auto-PDF Generator & Google Apps Script DB
+        EduQuiz Pro &bull; Full-Stack Interactive Quiz Platform dengan Smart PDF-to-Quiz Converter & Google Apps Script DB
     </footer>
 
     <!-- Simpan Kode GS dalam template tersembunyi agar aman dari parser JS di GitHub Pages -->
     <script type="text/plain" id="raw-gs-code-template">/**
- * BACKEND DATABASE GOOGLE SHEETS UNTUK EDUQUIZ AI
+ * BACKEND DATABASE GOOGLE SHEETS UNTUK EDUQUIZ
  * Simpan kode ini di Extensions > Apps Script lalu Deploy sebagai Web App (Access: Anyone)
  */
 
@@ -662,18 +657,16 @@ function jsonResponse(obj) {
 }</script>
 
     <!-- ========================================================= -->
-    <!-- SCRIPT LOGIKA FULL-STACK (FRONTEND + AI + GS SYNC)        -->
+    <!-- SCRIPT LOGIKA FULL-STACK (100% BEBAS API KEY + GS SYNC)   -->
     <!-- ========================================================= -->
     <script>
         // --- 1. STATE & DATA INITIALIZATION ---
-        const apiKey = ""; // Otomatis diisi oleh environment saat runtime
         const DEFAULT_GS_WEBAPP_URL = "";
 
         let appState = {
             quizzes: [],
             recaps: [],
             gsUrl: localStorage.getItem('eduquiz_gs_url') || DEFAULT_GS_WEBAPP_URL,
-            customApiKey: localStorage.getItem('eduquiz_gemini_key') || '',
             adminPassword: localStorage.getItem('eduquiz_admin_pass') || 'agis1122',
             isAdminAuthenticated: sessionStorage.getItem('eduquiz_admin_auth') === 'true'
         };
@@ -721,9 +714,6 @@ function jsonResponse(obj) {
                 
                 const urlInput = document.getElementById('gs-webapp-url');
                 if (urlInput) urlInput.value = appState.gsUrl;
-
-                const keyInput = document.getElementById('custom-gemini-key');
-                if (keyInput && appState.customApiKey) keyInput.value = appState.customApiKey;
 
                 updateDbBanner();
                 renderStudentQuizGrid();
@@ -811,7 +801,7 @@ function jsonResponse(obj) {
             setTimeout(() => {
                 toast.classList.add('opacity-0', '-translate-y-2');
                 setTimeout(() => toast.remove(), 300);
-            }, 3200);
+            }, 3500);
         }
 
         function switchAppMode(mode) {
@@ -883,14 +873,6 @@ function jsonResponse(obj) {
             localStorage.setItem('eduquiz_admin_pass', newPass);
             document.getElementById('new-admin-password').value = '';
             showToast('PIN Admin berhasil diperbarui!', 'success');
-        }
-
-        function saveCustomApiKey(e) {
-            e.preventDefault();
-            const keyVal = document.getElementById('custom-gemini-key').value.trim();
-            appState.customApiKey = keyVal;
-            localStorage.setItem('eduquiz_gemini_key', keyVal);
-            showToast(keyVal ? 'Gemini API Key berhasil disimpan!' : 'API Key dihapus.', 'success');
         }
 
         function switchAdminTab(tabName) {
@@ -988,7 +970,7 @@ function jsonResponse(obj) {
             renderAdminQuestions();
         }
 
-        // --- 5. PEMBUAT SOAL (MANUAL & AI PDF GENERATOR) ---
+        // --- 5. PEMBUAT SOAL (MANUAL & SMART LOCAL PDF EXTRACTOR) ---
         function populateTargetQuizDropdown() {
             const select = document.getElementById('target-quiz-select');
             if (!select) return;
@@ -1027,7 +1009,7 @@ function jsonResponse(obj) {
             if (countSpan) countSpan.textContent = questions.length;
 
             if (questions.length === 0) {
-                container.innerHTML = `<div class="text-center py-10 text-slate-400 text-sm">Belum ada soal pada paket quiz ini. Upload PDF atau tambah manual di samping.</div>`;
+                container.innerHTML = `<div class="text-center py-10 text-slate-400 text-sm">Belum ada soal pada paket quiz ini. Upload PDF soal PG atau tambah manual di samping.</div>`;
                 return;
             }
 
@@ -1037,22 +1019,36 @@ function jsonResponse(obj) {
                     <div class="flex items-start justify-between gap-3 mb-3">
                         <div class="flex items-start gap-2.5">
                             <span class="w-6 h-6 rounded-md bg-brand-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
-                            <p class="font-semibold text-sm text-slate-900">${item.question}</p>
+                            <p class="font-semibold text-sm text-slate-900 whitespace-pre-line">${item.question}</p>
                         </div>
-                        <button onclick="deleteQuestion('${quiz.id}', '${item.id}')" class="text-rose-500 hover:text-rose-700 text-xs p-1" title="Hapus Soal">
+                        <button onclick="deleteQuestion('${quiz.id}', '${item.id}')" class="text-rose-500 hover:text-rose-700 text-xs p-1 shrink-0" title="Hapus Soal">
                             <i class="fa-solid fa-trash"></i>
                         </button>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pl-8">
                         ${item.options.map((opt, optIdx) => `
-                            <div class="text-xs px-3 py-2 rounded-lg border ${optIdx === item.correctIndex ? 'bg-emerald-50 border-emerald-300 text-emerald-800 font-semibold' : 'bg-white border-slate-200 text-slate-600'}">
+                            <button type="button" onclick="setCorrectAnswerOption('${quiz.id}', '${item.id}', ${optIdx})" title="Klik untuk jadikan kunci jawaban" class="text-left text-xs px-3 py-2 rounded-lg border transition-all ${optIdx === item.correctIndex ? 'bg-emerald-50 border-emerald-400 text-emerald-900 font-semibold shadow-xs' : 'bg-white border-slate-200 hover:border-brand-300 text-slate-600'}">
                                 <span class="font-bold mr-1">${letters[optIdx]}.</span> ${opt}
                                 ${optIdx === item.correctIndex ? '<i class="fa-solid fa-check text-emerald-600 float-right mt-0.5"></i>' : ''}
-                            </div>
+                            </button>
                         `).join('')}
                     </div>
                 </div>
             `).join('');
+        }
+
+        function setCorrectAnswerOption(quizId, questionId, newCorrectIdx) {
+            const quiz = appState.quizzes.find(q => q.id === quizId);
+            if (!quiz) return;
+            const question = quiz.questions.find(item => item.id === questionId);
+            if (!question) return;
+
+            question.correctIndex = newCorrectIdx;
+            saveLocalState();
+            renderAdminQuestions();
+            const letters = ['A', 'B', 'C', 'D'];
+            showToast(`Kunci jawaban diubah menjadi ${letters[newCorrectIdx]}.`, 'success');
+            syncAllToGoogleSheets(true);
         }
 
         function handleAddManualQuestion(e) {
@@ -1098,7 +1094,7 @@ function jsonResponse(obj) {
             syncAllToGoogleSheets(true);
         }
 
-        // --- 6. EKSTRAKSI PDF & GENERATE SOAL OTOMATIS ---
+        // --- 6. SMART LOCAL PDF EXTRACTOR (100% BEBAS API KEY) ---
         let selectedPdfFile = null;
 
         function handlePdfFileSelect(e) {
@@ -1112,72 +1108,282 @@ function jsonResponse(obj) {
             }
         }
 
-        async function extractTextFromPDF(file) {
+        // Ekstraksi PDF berbasis baris & koordinat Y sehingga nomor soal & opsi A/B/C/D terjaga utuh
+        async function extractStructuredLinesFromPDF(file) {
             const arrayBuffer = await file.arrayBuffer();
             const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-            let fullText = '';
-            const maxPages = Math.min(pdf.numPages, 12);
+            const allLines = [];
 
-            for (let i = 1; i <= maxPages; i++) {
-                const page = await pdf.getPage(i);
+            for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+                const page = await pdf.getPage(pageNum);
                 const textContent = await page.getTextContent();
-                const pageText = textContent.items.map(item => item.str).join(' ');
-                fullText += pageText + '\n';
+                
+                // Kelompokkan item teks berdasarkan koordinat vertikal (Y) dengan toleransi 4px
+                const lineMap = [];
+                textContent.items.forEach(item => {
+                    const str = item.str;
+                    if (!str || !str.trim()) return;
+                    const y = item.transform[5];
+                    const x = item.transform[4];
+
+                    let foundLine = lineMap.find(l => Math.abs(l.y - y) <= 4);
+                    if (!foundLine) {
+                        foundLine = { y, items: [] };
+                        lineMap.push(foundLine);
+                    }
+                    foundLine.items.push({ x, str });
+                });
+
+                // Urutkan dari atas ke bawah (Y terbesar ke terkecil), lalu kiri ke kanan (X terkecil ke terbesar)
+                lineMap.sort((a, b) => b.y - a.y);
+                lineMap.forEach(line => {
+                    line.items.sort((a, b) => a.x - b.x);
+                    // Gabungkan item pada baris yang sama, sisipkan pemisah jika ada jarak X yang lebar (misal opsi A & C sejajar horizontal)
+                    let lineText = '';
+                    let prevEndX = null;
+                    line.items.forEach(it => {
+                        if (prevEndX !== null && (it.x - prevEndX) > 28) {
+                            lineText += '   ' + it.str;
+                        } else {
+                            lineText += (lineText ? ' ' : '') + it.str;
+                        }
+                        prevEndX = it.x + (it.str.length * 4.5);
+                    });
+                    const cleaned = lineText.replace(/\s{2,}/g, '   ').trim();
+                    if (cleaned) allLines.push(cleaned);
+                });
             }
-            return fullText.trim();
+
+            return allLines;
+        }
+
+        // Pemindai Cerdas Kunci Jawaban (Mendeteksi daftar kunci di akhir PDF maupun per soal)
+        function extractAnswerKeyMapFromLines(lines) {
+            const keyMap = {}; // { nomorSoal: indexJawaban (0..3) }
+            const letterToIdx = { 'A': 0, 'B': 1, 'C': 2, 'D': 3 };
+
+            // 1. Cari indeks baris dimulainya bagian "KUNCI JAWABAN"
+            let keySectionStart = -1;
+            for (let i = 0; i < lines.length; i++) {
+                if (/^(?:KUNCI\s+JAWABAN|KUNCI\s+SOAL|JAWABAN\s+PILIHAN\s+GANDA|PEMBAHASAN\s*&\s*KUNCI)/i.test(lines[i].trim())) {
+                    keySectionStart = i;
+                    break;
+                }
+            }
+
+            // Jika ditemukan bagian khusus Kunci Jawaban di dokumen, baca semua pasangan Nomor + Huruf (1. A, 2) B, 3: C, 4 - D, 5 A)
+            if (keySectionStart !== -1) {
+                const keyBlockText = lines.slice(keySectionStart).join('\n');
+                const pairRegex = /(?:^|[\s,;|])(\d{1,3})\s*[\.\)\:\-\s]\s*([A-Da-d])(?=$|[\s,;\.\)\]\|\r\n])/g;
+                let match;
+                while ((match = pairRegex.exec(keyBlockText)) !== null) {
+                    const qNum = parseInt(match[1], 10);
+                    const letter = match[2].toUpperCase();
+                    if (qNum > 0 && letterToIdx[letter] !== undefined) {
+                        keyMap[qNum] = letterToIdx[letter];
+                    }
+                }
+            }
+
+            // 2. Fallback: Pindai seluruh dokumen untuk pola daftar kunci berkelompok (minimal 3 nomor berurutan di luar teks soal)
+            if (Object.keys(keyMap).length === 0) {
+                const fullText = lines.join('\n');
+                // Cari baris yang isinya didominasi pasangan nomor-huruf seperti "1. A  2. C  3. D  4. B"
+                lines.forEach(line => {
+                    const matches = [...line.matchAll(/(?:^|\s)(\d{1,3})\s*[\.\)\:\-]\s*([A-Da-d])(?=\s|$|,|;|\.)/g)];
+                    if (matches.length >= 2) {
+                        matches.forEach(m => {
+                            const qNum = parseInt(m[1], 10);
+                            const letter = m[2].toUpperCase();
+                            if (qNum > 0 && letterToIdx[letter] !== undefined) {
+                                keyMap[qNum] = letterToIdx[letter];
+                            }
+                        });
+                    }
+                });
+            }
+
+            return { keyMap, keySectionStart };
+        }
+
+        // Parser Utama: Mengubah Baris PDF Soal PG & Kunci Jawaban langsung menjadi Array Soal Quiz
+        function parseMCQsFromPdfLines(lines) {
+            const { keyMap, keySectionStart } = extractAnswerKeyMapFromLines(lines);
+            // Potong baris soal sebelum bagian "KUNCI JAWABAN" agar daftar kunci tidak ikut terbaca sebagai nomor soal
+            const questionLines = keySectionStart !== -1 ? lines.slice(0, keySectionStart) : lines;
+
+            const questions = [];
+            let currentQ = null;
+            let currentOptIdx = -1;
+            const letterToIdx = { 'A': 0, 'B': 1, 'C': 2, 'D': 3 };
+
+            const finalizeCurrentQuestion = () => {
+                if (!currentQ) return;
+                // Pastikan ada minimal teks soal dan minimal 2 opsi terisi
+                const filledOpts = currentQ.options.filter(o => o && o.trim().length > 0);
+                if (currentQ.question.trim().length > 2 && filledOpts.length >= 2) {
+                    // Tentukan kunci jawaban berdasarkan prioritas:
+                    // 1) Kunci inline di bawah soal ("Jawaban: B"), 2) Tanda bintang "*" pada opsi, 3) Daftar Kunci Jawaban PDF
+                    let finalCorrect = 0;
+                    if (currentQ.inlineKey !== null) {
+                        finalCorrect = currentQ.inlineKey;
+                    } else if (currentQ.starKey !== null) {
+                        finalCorrect = currentQ.starKey;
+                    } else if (currentQ.num !== null && keyMap[currentQ.num] !== undefined) {
+                        finalCorrect = keyMap[currentQ.num];
+                    }
+
+                    questions.push({
+                        question: currentQ.question.trim(),
+                        options: [
+                            (currentQ.options[0] || 'Opsi A').trim(),
+                            (currentQ.options[1] || 'Opsi B').trim(),
+                            (currentQ.options[2] || 'Opsi C').trim(),
+                            (currentQ.options[3] || 'Opsi D').trim()
+                        ],
+                        correctIndex: finalCorrect,
+                        hasDetectedKey: (currentQ.inlineKey !== null || currentQ.starKey !== null || (currentQ.num !== null && keyMap[currentQ.num] !== undefined))
+                    });
+                }
+                currentQ = null;
+                currentOptIdx = -1;
+            };
+
+            for (let i = 0; i < questionLines.length; i++) {
+                let line = questionLines[i].trim();
+                if (!line) continue;
+
+                // Abaikan header/footer halaman umum seperti "Halaman 1", "Page 2 of 5"
+                if (/^(?:Halaman|Page)\s+\d+/i.test(line)) continue;
+
+                // Cek apakah baris adalah keterangan Kunci Jawaban tepat di bawah soal (misal: "Jawaban: B" atau "Kunci: C")
+                const inlineKeyMatch = line.match(/^(?:Kunci\s*Jawaban|Kunci|Jawaban\s*Benar|Jawaban)\s*[:=\-]\s*([A-Da-d])\b/i);
+                if (inlineKeyMatch && currentQ) {
+                    currentQ.inlineKey = letterToIdx[inlineKeyMatch[1].toUpperCase()];
+                    continue;
+                }
+
+                // Cek apakah baris diawali nomor soal baru: "1. ...", "1) ...", "No. 1 ...", "Soal 1."
+                const qStartMatch = line.match(/^(?:No\.?\s*|Soal\s*)?(\d{1,3})\s*[\.\)]\s+(.+)$/i);
+                // Pastikan bukan opsi bernomor atau bagian kunci jawaban
+                if (qStartMatch) {
+                    const qNum = parseInt(qStartMatch[1], 10);
+                    const restText = qStartMatch[2].trim();
+
+                    // Pastikan nomor soal masuk akal (berurutan atau mulai dari 1)
+                    const expectedNext = questions.length + 1;
+                    const isLikelyQuestion = (qNum === expectedNext) || (questions.length === 0 && qNum === 1) || (qNum > 0 && qNum <= 150 && restText.length > 8);
+
+                    if (isLikelyQuestion) {
+                        finalizeCurrentQuestion();
+                        currentQ = {
+                            num: qNum,
+                            question: restText,
+                            options: ['', '', '', ''],
+                            inlineKey: null,
+                            starKey: null
+                        };
+                        currentOptIdx = -1;
+                        continue;
+                    }
+                }
+
+                if (!currentQ) continue;
+
+                // Cek apakah dalam 1 baris terdapat beberapa opsi sekaligus (misal: "A. Apel   B. Jeruk   C. Mangga   D. Pisang")
+                const inlineMultiOpts = [...line.matchAll(/(?:^|\s{2,})([A-Da-d])\s*[\.\)]\s+([^\n]+?)(?=(?:\s{2,}[A-Da-d]\s*[\.\)]\s+)|$)/g)];
+                if (inlineMultiOpts.length >= 2) {
+                    inlineMultiOpts.forEach(m => {
+                        const optIdx = letterToIdx[m[1].toUpperCase()];
+                        let optText = m[2].trim();
+                        if (optText.endsWith('*') || optText.startsWith('*')) {
+                            currentQ.starKey = optIdx;
+                            optText = optText.replace(/^\*+|\*+$/g, '').trim();
+                        }
+                        currentQ.options[optIdx] = optText;
+                        currentOptIdx = optIdx;
+                    });
+                    continue;
+                }
+
+                // Cek apakah baris diawali satu opsi pilihan ganda: "A. ...", "a) ...", "(A) ..."
+                const singleOptMatch = line.match(/^(?:\(?([A-Da-d])[\.\)])\s*(.+)$/);
+                if (singleOptMatch) {
+                    const optLetter = singleOptMatch[1].toUpperCase();
+                    const optIdx = letterToIdx[optLetter];
+                    let optText = singleOptMatch[2].trim();
+
+                    // Deteksi tanda bintang (*) atau "(benar)" sebagai penanda kunci jawaban
+                    if (optText.endsWith('*') || optText.startsWith('*') || /\(benar\)/i.test(optText)) {
+                        currentQ.starKey = optIdx;
+                        optText = optText.replace(/^\*+|\*+$/g, '').replace(/\(benar\)/gi, '').trim();
+                    }
+
+                    currentQ.options[optIdx] = optText;
+                    currentOptIdx = optIdx;
+                    continue;
+                }
+
+                // Jika bukan nomor soal baru dan bukan opsi baru, berarti lanjutan teks dari pertanyaan atau opsi sebelumnya
+                if (currentOptIdx === -1) {
+                    currentQ.question += '\n' + line;
+                } else {
+                    let contText = line;
+                    if (contText.endsWith('*')) {
+                        currentQ.starKey = currentOptIdx;
+                        contText = contText.replace(/\*+$/g, '').trim();
+                    }
+                    currentQ.options[currentOptIdx] += ' ' + contText;
+                }
+            }
+
+            finalizeCurrentQuestion();
+            return { questions, totalKeysFound: Object.keys(keyMap).length };
         }
 
         async function generateQuizFromPDF() {
             const quizId = document.getElementById('target-quiz-select').value;
             const quiz = appState.quizzes.find(q => q.id === quizId);
             if (!quiz) return showToast('Pilih paket quiz target terlebih dahulu!', 'warning');
-            if (!selectedPdfFile) return showToast('Pilih file PDF materi terlebih dahulu!', 'warning');
+            if (!selectedPdfFile) return showToast('Pilih file PDF soal pilihan ganda terlebih dahulu!', 'warning');
 
-            const numQuestions = parseInt(document.getElementById('ai-num-questions').value, 10) || 5;
-            const difficulty = document.getElementById('ai-difficulty').value;
+            const maxLimit = parseInt(document.getElementById('ai-num-questions').value, 10) || 0;
+            const importMode = document.getElementById('pdf-import-mode').value;
             const loadingBox = document.getElementById('pdf-loading-box');
             const loadingText = document.getElementById('pdf-loading-text');
             const btn = document.getElementById('btn-generate-pdf');
 
             btn.disabled = true;
             loadingBox.classList.remove('hidden');
-            loadingText.textContent = 'Mengekstrak teks dari dokumen PDF...';
+            loadingText.textContent = 'Membaca soal PG & mencocokkan kunci jawaban dari PDF...';
 
             try {
-                const pdfText = await extractTextFromPDF(selectedPdfFile);
-                if (!pdfText || pdfText.length < 40) {
-                    throw new Error('Teks PDF terlalu pendek atau berupa gambar hasil scan.');
+                const lines = await extractStructuredLinesFromPDF(selectedPdfFile);
+                if (!lines || lines.length === 0) {
+                    throw new Error('Tidak ada teks yang terbaca di PDF. Pastikan PDF bukan hasil scan gambar.');
                 }
 
-                loadingText.textContent = `Membuat ${numQuestions} soal pilihan ganda otomatis...`;
-                let generatedQuestions = [];
-                const activeApiKey = apiKey || appState.customApiKey;
-
-                if (activeApiKey) {
-                    const prompt = `Buatkan ${numQuestions} soal pilihan ganda berbahasa Indonesia dengan tingkat kesulitan "${difficulty}" berdasarkan materi berikut. Kembalikan HANYA JSON array valid dengan format: [{"question":"...","options":["opsi A","opsi B","opsi C","opsi D"],"correctIndex":0}]. Materi:\n\n${pdfText.slice(0, 12000)}`;
-                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${activeApiKey}`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            contents: [{ parts: [{ text: prompt }] }],
-                            generationConfig: { responseMimeType: 'application/json' }
-                        })
-                    });
-                    if (!res.ok) throw new Error('Gagal menghubungi Gemini API. Periksa kembali API Key Anda.');
-                    const data = await res.json();
-                    const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
-                    generatedQuestions = JSON.parse(rawJson);
-                } else {
-                    // Smart Local Fallback Generator dari kalimat-kalimat utama PDF
-                    generatedQuestions = generateSmartLocalQuestions(pdfText, numQuestions);
+                const { questions: extractedQuestions } = parseMCQsFromPdfLines(lines);
+                if (extractedQuestions.length === 0) {
+                    throw new Error('Format soal PG (1. ... A. ... B. ... C. ... D. ...) tidak ditemukan di dalam PDF.');
                 }
 
-                generatedQuestions.forEach((gq, i) => {
+                const finalQuestions = maxLimit > 0
+                    ? extractedQuestions.slice(0, maxLimit)
+                    : extractedQuestions;
+
+                if (importMode === 'replace') {
+                    quiz.questions = [];
+                }
+
+                let matchedKeysCount = 0;
+                finalQuestions.forEach((gq, i) => {
+                    if (gq.hasDetectedKey) matchedKeysCount++;
                     quiz.questions.push({
                         id: `Q-${Date.now()}-${i}`,
                         question: gq.question,
-                        options: gq.options.slice(0, 4),
-                        correctIndex: Number(gq.correctIndex) || 0
+                        options: gq.options,
+                        correctIndex: gq.correctIndex
                     });
                 });
 
@@ -1185,7 +1391,12 @@ function jsonResponse(obj) {
                 populateTargetQuizDropdown();
                 renderAdminQuizList();
                 renderStudentQuizGrid();
-                showToast(`Berhasil membuat ${generatedQuestions.length} soal otomatis dari PDF!`, 'success');
+
+                const keyInfo = matchedKeysCount > 0
+                    ? `${matchedKeysCount} kunci jawaban otomatis dicocokkan!`
+                    : `Kunci jawaban tidak terdeteksi di PDF (default A, silakan klik opsi pada kartu soal untuk mengatur kunci).`;
+
+                showToast(`Berhasil mengonversi ${finalQuestions.length} soal dari PDF! ${keyInfo}`, 'success');
                 syncAllToGoogleSheets(true);
             } catch (err) {
                 showToast(err.message || 'Gagal memproses file PDF.', 'error');
@@ -1193,36 +1404,6 @@ function jsonResponse(obj) {
                 btn.disabled = false;
                 loadingBox.classList.add('hidden');
             }
-        }
-
-        function generateSmartLocalQuestions(text, count) {
-            const sentences = text
-                .replace(/\s+/g, ' ')
-                .split(/[.!?]+/)
-                .map(s => s.trim())
-                .filter(s => s.length >= 45 && s.length <= 220);
-
-            const pool = sentences.length > 0 ? sentences : [text.slice(0, 140)];
-            const results = [];
-
-            for (let i = 0; i < count; i++) {
-                const sentence = pool[i % pool.length];
-                const words = sentence.split(' ').filter(w => w.length > 5 && /^[a-zA-Z]+$/.test(w));
-                const targetWord = words[Math.floor(words.length / 2)] || 'konsep';
-                const blanked = sentence.replace(targetWord, '________');
-
-                results.push({
-                    question: `Berdasarkan materi PDF, istilah yang tepat untuk melengkapi pernyataan berikut adalah: "${blanked}"`,
-                    options: [
-                        targetWord,
-                        'Variabel Sistem',
-                        'Struktur Dasar',
-                        'Analisis Data'
-                    ],
-                    correctIndex: 0
-                });
-            }
-            return results;
         }
 
         // --- 7. MODE SISWA: DAFTAR KUIS & PENGERJAAN ---
@@ -1390,7 +1571,6 @@ function jsonResponse(obj) {
             const letters = ['A', 'B', 'C', 'D'];
             let correctCount = 0;
 
-            // Susun rincian analisis jawaban benar/salah per nomor soal
             const answersDetail = qList.map((q, idx) => {
                 const chosenIdx = studentSession.answers[idx];
                 const isCorrect = chosenIdx === q.correctIndex;
@@ -1423,14 +1603,12 @@ function jsonResponse(obj) {
             appState.recaps.unshift(recapEntry);
             saveLocalState();
 
-            // Tampilkan layar hasil
             document.getElementById('student-quiz-runner').classList.add('hidden');
             document.getElementById('student-quiz-result').classList.remove('hidden');
             document.getElementById('result-student-meta').textContent = `${recapEntry.studentName} • ${recapEntry.studentClass}`;
             document.getElementById('result-score').textContent = score;
             document.getElementById('result-detail').textContent = `Benar ${correctCount} dari ${qList.length} soal`;
 
-            // Kirim ke Google Sheets jika URL tersedia
             if (appState.gsUrl) {
                 const statusEl = document.getElementById('result-sync-status');
                 statusEl.innerHTML = `<div class="loader w-4 h-4"></div> Mengirim nilai ke Google Sheets...`;
@@ -1679,12 +1857,12 @@ function jsonResponse(obj) {
             handleAdminLogin,
             handleAdminLogout,
             changeAdminPassword,
-            saveCustomApiKey,
             switchAdminTab,
             handleCreateQuiz,
             deleteQuiz,
             goToManageQuestions,
             renderAdminQuestions,
+            setCorrectAnswerOption,
             handleAddManualQuestion,
             deleteQuestion,
             handlePdfFileSelect,
