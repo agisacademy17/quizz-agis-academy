@@ -824,7 +824,9 @@ function jsonResponse(obj) {
                 [/≤/g, '$\\leq$'], [/≥/g, '$\\geq$'], [/≠/g, '$\\neq$'],
                 [/≈/g, '$\\approx$'], [/±/g, '$\\pm$'], [/×/g, '$\\times$'],
                 [/÷/g, '$\\div$'], [/°/g, '$^\\circ$'], [/→/g, '$\\rightarrow$'],
-                [/↔/g, '$\\leftrightarrow$']
+                [/↔/g, '$\\leftrightarrow$'], [/∈/g, '$\\in$'], [/∪/g, '$\\cup$'],
+                [/∩/g, '$\\cap$'], [/⊂/g, '$\\subset$'], [/∀/g, '$\\forall$'],
+                [/∃/g, '$\\exists$']
             ];
             symbolLatexMap.forEach(([regex, rep]) => {
                 text = text.replace(regex, rep);
@@ -832,6 +834,8 @@ function jsonResponse(obj) {
 
             // 5. Konversi pecahan aljabar / angka bertanda kurung atau eksplisit: (a+b)/(c+d) -> $\frac{a+b}{c+d}$
             text = text.replace(/\(([^()]+)\)\s*\/\s*\(([^()]+)\)/g, '$\\frac{$1}{$2}$');
+            text = text.replace(/\(([^()]+)\)\s*\/\s*(\d{1,3}|[a-zA-Z](?:\^\{?[0-9a-zA-Z]+\}?)?)(?=$|[\s.,;:)=+\-*?!])/g, '$\\frac{$1}{$2}$');
+            text = text.replace(/(^|[\s(=+\-*])(\d{1,3}|[a-zA-Z](?:\^\{?[0-9a-zA-Z]+\}?)?)\s*\/\s*\(([^()]+)\)/g, '$1$\\frac{$2}{$3}$');
             // Pecahan angka/variabel sederhana di konteks matematika (hindari tanggal seperti 12/05/2026)
             text = text.replace(/(^|[\s(=+\-*])(\d{1,3}|[a-zA-Z](?:\^\{?[0-9a-zA-Z]+\}?)?)\s*\/\s*(\d{1,3}|[a-zA-Z](?:\^\{?[0-9a-zA-Z]+\}?)?)(?=$|[\s.,;:)=+\-*?!])/g, '$1$\\frac{$2}{$3}$');
 
@@ -843,17 +847,28 @@ function jsonResponse(obj) {
                 return `${prefix}$${cleanExpr}$`;
             });
 
-            // 7. Konversi fungsi trigonometri & logaritma yang diikuti argumen (misal: sin 30°, log 100, lim x->0)
+            // 7. Konversi fungsi trigonometri, limit & logaritma ke perintah LaTeX
             text = text.replace(/\b(sin|cos|tan|csc|sec|cot|log|ln)\s*\(([^()]+)\)/g, '$\\$1($2)$');
+            text = text.replace(/\b(sin|cos|tan|log|ln)\s+([0-9a-zA-Z\\^{}_]+(?:\^\circ)?)/g, '$\\$1 $2$');
 
-            // 8. Gabungkan dua blok $...$ yang dipisahkan spasi/operator matematika agar menjadi satu persamaan utuh yang rapi
+            // 8. Deteksi persamaan / pertidaksamaan matematika utuh (misal: 2x + 3y = 12 atau f(x) = 3x - 5)
+            text = text.replace(/(^|[\s:;])((?:[a-zA-Z]\([a-zA-Z]\)|[0-9a-zA-Z\\^{}_]+)(?:\s*[+\-*/]\s*[0-9a-zA-Z\\^{}_]+)*\s*(?:=|<=|>=|<|>)\s*[0-9a-zA-Z\\^{}_+\-*/\s()]+?)(?=$|[.,;:?!](?:\s|$)|\n)/g, (match, prefix, eq) => {
+                // Pastikan mengandung angka/simbol matematika dan bukan kalimat biasa
+                if (/[0-9=+\-*/^_]/.test(eq) && eq.trim().length <= 60 && !/[a-zA-Z]{4,}/.test(eq.replace(/\\(frac|sqrt|sin|cos|tan|log|ln|pi|theta|alpha|beta|gamma|Delta|times|div|pm|leq|geq|neq|approx|circ)/g, ''))) {
+                    const stripped = eq.replace(/\$/g, '').trim();
+                    return `${prefix}$${stripped}$`;
+                }
+                return match;
+            });
+
+            // 9. Gabungkan dua blok $...$ yang berdekatan atau dipisahkan spasi/operator matematika agar menyatu mulus
             let prev;
             do {
                 prev = text;
+                text = text.replace(/\$([^$]+)\$\s*\$([^$]+)\$/g, (_, a, b) => `$${a.trim()} ${b.trim()}$`);
                 text = text.replace(/\$([^$]+)\$\s*([=+\-*/<>]|\\times|\\div|\\pm|\\leq|\\geq|\\neq|\\approx|\\rightarrow)\s*\$([^$]+)\$/g, (_, left, op, right) => {
                     return `$${left.trim()} ${op} ${right.trim()}$`;
                 });
-                // Gabungkan juga jika ada angka/variabel polos di antara dua blok LaTeX dalam persamaan
                 text = text.replace(/\$([^$]+)\$\s*([=+\-*/<>])\s*([a-zA-Z0-9]+)(?=$|[\s.,;:)?!])/g, (_, left, op, right) => {
                     return `$${left.trim()} ${op} ${right}$`;
                 });
@@ -1259,7 +1274,7 @@ function jsonResponse(obj) {
                 document.getElementById('manual-opt-c').value.trim(),
                 document.getElementById('manual-opt-d').value.trim()
             ];
-            const correctIndex = parseInt(document.getElementById('manual-correct').value, 10);
+            const correctIndex = parseInt(document.getElementById('manual-correct').value, 10) || 0;
 
             quiz.questions.push({
                 id: 'Q-' + Date.now(),
@@ -1280,73 +1295,112 @@ function jsonResponse(obj) {
         function deleteQuestion(quizId, questionId) {
             const quiz = appState.quizzes.find(q => q.id === quizId);
             if (!quiz) return;
-            quiz.questions = quiz.questions.filter(item => item.id !== questionId);
+            quiz.questions = quiz.questions.filter(q => q.id !== questionId);
             saveLocalState();
             populateTargetQuizDropdown();
             renderAdminQuizList();
             renderStudentQuizGrid();
-            showToast('Soal dihapus.', 'info');
+            showToast('Soal berhasil dihapus.', 'info');
             syncAllToGoogleSheets(true);
         }
 
-        // --- 6. SMART LOCAL PDF EXTRACTOR (100% BEBAS API KEY) ---
         let selectedPdfFile = null;
-
         function handlePdfFileSelect(e) {
             const file = e.target.files[0];
-            if (file && file.type === 'application/pdf') {
-                selectedPdfFile = file;
-                document.getElementById('pdf-file-label').textContent = file.name;
-            } else {
-                selectedPdfFile = null;
-                showToast('Harap pilih file berformat PDF.', 'warning');
+            if (!file) return;
+            if (file.type !== 'application/pdf') {
+                return showToast('Harap pilih file berformat PDF.', 'error');
             }
+            selectedPdfFile = file;
+            document.getElementById('pdf-file-label').textContent = file.name;
         }
 
-        // Ekstraksi PDF berbasis baris & koordinat Y sehingga nomor soal & opsi A/B/C/D terjaga utuh
+        // Ekstraksi PDF Cerdas: Mendukung Layout 1-Kolom & 2-Kolom + Deteksi Pangkat/Subskrip Koordinat Y
         async function extractStructuredLinesFromPDF(file) {
             const arrayBuffer = await file.arrayBuffer();
             const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
             const allLines = [];
 
-            for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-                const page = await pdf.getPage(pageNum);
-                const textContent = await page.getTextContent();
-                
-                // Kelompokkan item teks berdasarkan koordinat vertikal (Y) dengan toleransi 4px
+            const extractLinesFromItems = (items) => {
+                if (!items || items.length === 0) return [];
                 const lineMap = [];
-                textContent.items.forEach(item => {
+
+                items.forEach(item => {
                     const str = item.str;
                     if (!str || !str.trim()) return;
                     const y = item.transform[5];
                     const x = item.transform[4];
+                    const h = Math.abs(item.transform[3]) || Math.abs(item.transform[0]) || 10;
 
-                    let foundLine = lineMap.find(l => Math.abs(l.y - y) <= 4);
+                    // Toleransi Y diperlebar sedikit (6.5px) agar pangkat/subskrip dalam 1 baris rumus tetap menyatu
+                    let foundLine = lineMap.find(l => Math.abs(l.baseY - y) <= 6.5);
                     if (!foundLine) {
-                        foundLine = { y, items: [] };
+                        foundLine = { baseY: y, baseH: h, items: [] };
                         lineMap.push(foundLine);
                     }
-                    foundLine.items.push({ x, str });
+                    foundLine.items.push({ x, y, h, str });
                 });
 
-                // Urutkan dari atas ke bawah (Y terbesar ke terkecil), lalu kiri ke kanan (X terkecil ke terbesar)
-                lineMap.sort((a, b) => b.y - a.y);
-                lineMap.forEach(line => {
+                // Urutkan baris dari atas ke bawah (Y terbesar ke terkecil)
+                lineMap.sort((a, b) => b.baseY - a.baseY);
+
+                return lineMap.map(line => {
                     line.items.sort((a, b) => a.x - b.x);
-                    // Gabungkan item pada baris yang sama, sisipkan pemisah jika ada jarak X yang lebar (misal opsi A & C sejajar horizontal)
+                    // Hitung Y median baris sebagai baseline normal
+                    const sortedYs = line.items.map(it => it.y).sort((a, b) => a - b);
+                    const medianY = sortedYs[Math.floor(sortedYs.length / 2)];
+                    const maxH = Math.max(...line.items.map(it => it.h));
+
                     let lineText = '';
                     let prevEndX = null;
+
                     line.items.forEach(it => {
-                        if (prevEndX !== null && (it.x - prevEndX) > 28) {
-                            lineText += '   ' + it.str;
-                        } else {
-                            lineText += (lineText ? ' ' : '') + it.str;
+                        let token = it.str.trim();
+                        if (!token) return;
+
+                        // Deteksi pangkat (superscript) berdasarkan posisi Y lebih tinggi & ukuran font lebih kecil
+                        const yDiff = it.y - medianY;
+                        const isSmaller = it.h < maxH * 0.85;
+                        if (isSmaller && yDiff >= 2.2 && /^[0-9a-zA-Z+\-n]+$/.test(token) && lineText && !lineText.endsWith(' ')) {
+                            token = `^{${token}}`;
+                        } else if (isSmaller && yDiff <= -2.2 && /^[0-9a-zA-Z+\-n]+$/.test(token) && lineText && !lineText.endsWith(' ')) {
+                            token = `_{${token}}`;
                         }
-                        prevEndX = it.x + (it.str.length * 4.5);
+
+                        if (prevEndX !== null && (it.x - prevEndX) > 26) {
+                            lineText += '   ' + token;
+                        } else if (token.startsWith('^{') || token.startsWith('_{')) {
+                            lineText += token;
+                        } else {
+                            lineText += (lineText ? ' ' : '') + token;
+                        }
+                        prevEndX = it.x + (it.str.length * (it.h * 0.48));
                     });
-                    const cleaned = lineText.replace(/\s{2,}/g, '   ').trim();
-                    if (cleaned) allLines.push(cleaned);
-                });
+
+                    return lineText.replace(/\s{3,}/g, '   ').trim();
+                }).filter(Boolean);
+            };
+
+            for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+                const page = await pdf.getPage(pageNum);
+                const viewport = page.getViewport({ scale: 1.0 });
+                const midX = viewport.width * 0.48;
+                const textContent = await page.getTextContent();
+                const validItems = textContent.items.filter(it => it.str && it.str.trim());
+
+                // Deteksi apakah halaman menggunakan tata letak 2 kolom (banyak item dimulai di kanan midX)
+                const leftStarts = validItems.filter(it => it.transform[4] < midX - 15 && it.transform[0] * it.str.length < midX);
+                const rightStarts = validItems.filter(it => it.transform[4] >= midX + 5);
+                const isTwoColumn = leftStarts.length >= 8 && rightStarts.length >= 8;
+
+                if (isTwoColumn) {
+                    const leftItems = validItems.filter(it => it.transform[4] < midX + 5);
+                    const rightItems = validItems.filter(it => it.transform[4] >= midX + 5);
+                    allLines.push(...extractLinesFromItems(leftItems));
+                    allLines.push(...extractLinesFromItems(rightItems));
+                } else {
+                    allLines.push(...extractLinesFromItems(validItems));
+                }
             }
 
             return allLines;
@@ -1360,7 +1414,7 @@ function jsonResponse(obj) {
             // 1. Cari indeks baris dimulainya bagian "KUNCI JAWABAN"
             let keySectionStart = -1;
             for (let i = 0; i < lines.length; i++) {
-                if (/^(?:KUNCI\s+JAWABAN|KUNCI\s+SOAL|JAWABAN\s+PILIHAN\s+GANDA|PEMBAHASAN\s*&\s*KUNCI)/i.test(lines[i].trim())) {
+                if (/^(?:KUNCI\s+JAWABAN|KUNCI\s+SOAL|JAWABAN\s+PILIHAN\s+GANDA|PEMBAHASAN\s*&\s*KUNCI|KUNCI\s*:)/i.test(lines[i].trim())) {
                     keySectionStart = i;
                     break;
                 }
@@ -1380,10 +1434,8 @@ function jsonResponse(obj) {
                 }
             }
 
-            // 2. Fallback: Pindai seluruh dokumen untuk pola daftar kunci berkelompok (minimal 3 nomor berurutan di luar teks soal)
+            // 2. Fallback: Pindai seluruh dokumen untuk pola daftar kunci berkelompok
             if (Object.keys(keyMap).length === 0) {
-                const fullText = lines.join('\n');
-                // Cari baris yang isinya didominasi pasangan nomor-huruf seperti "1. A  2. C  3. D  4. B"
                 lines.forEach(line => {
                     const matches = [...line.matchAll(/(?:^|\s)(\d{1,3})\s*[\.\)\:\-]\s*([A-Da-d])(?=\s|$|,|;|\.)/g)];
                     if (matches.length >= 2) {
@@ -1404,21 +1456,28 @@ function jsonResponse(obj) {
         // Parser Utama: Mengubah Baris PDF Soal PG & Kunci Jawaban langsung menjadi Array Soal Quiz
         function parseMCQsFromPdfLines(lines) {
             const { keyMap, keySectionStart } = extractAnswerKeyMapFromLines(lines);
-            // Potong baris soal sebelum bagian "KUNCI JAWABAN" agar daftar kunci tidak ikut terbaca sebagai nomor soal
             const questionLines = keySectionStart !== -1 ? lines.slice(0, keySectionStart) : lines;
+
+            // Pra-pemrosesan: Pisahkan baris jika nomor soal baru menempel setelah teks opsi sebelumnya (misal: "D. 120   5. Berapakah...")
+            const normalizedLines = [];
+            questionLines.forEach(rawLine => {
+                const splitSegments = rawLine.split(/\s{3,}(?=(?:No\.?\s*|Soal\s*)?\d{1,3}\s*[\.\)]\s+)/i);
+                splitSegments.forEach(seg => {
+                    if (seg && seg.trim()) normalizedLines.push(seg.trim());
+                });
+            });
 
             const questions = [];
             let currentQ = null;
             let currentOptIdx = -1;
+            let lastQuestionNum = 0;
             const letterToIdx = { 'A': 0, 'B': 1, 'C': 2, 'D': 3 };
 
             const finalizeCurrentQuestion = () => {
                 if (!currentQ) return;
-                // Pastikan ada minimal teks soal dan minimal 2 opsi terisi
                 const filledOpts = currentQ.options.filter(o => o && o.trim().length > 0);
-                if (currentQ.question.trim().length > 2 && filledOpts.length >= 2) {
-                    // Tentukan kunci jawaban berdasarkan prioritas:
-                    // 1) Kunci inline di bawah soal ("Jawaban: B"), 2) Tanda bintang "*" pada opsi, 3) Daftar Kunci Jawaban PDF
+                // Terima soal yang memiliki pertanyaan valid dan minimal 2 opsi terisi
+                if (currentQ.question.trim().length >= 2 && filledOpts.length >= 2) {
                     let finalCorrect = 0;
                     if (currentQ.inlineKey !== null) {
                         finalCorrect = currentQ.inlineKey;
@@ -1431,45 +1490,46 @@ function jsonResponse(obj) {
                     questions.push({
                         question: convertPdfTextToCleanLatex(currentQ.question.trim()),
                         options: [
-                            convertPdfTextToCleanLatex((currentQ.options[0] || 'Opsi A').trim()),
-                            convertPdfTextToCleanLatex((currentQ.options[1] || 'Opsi B').trim()),
-                            convertPdfTextToCleanLatex((currentQ.options[2] || 'Opsi C').trim()),
-                            convertPdfTextToCleanLatex((currentQ.options[3] || 'Opsi D').trim())
+                            convertPdfTextToCleanLatex((currentQ.options[0] || '-').trim()),
+                            convertPdfTextToCleanLatex((currentQ.options[1] || '-').trim()),
+                            convertPdfTextToCleanLatex((currentQ.options[2] || '-').trim()),
+                            convertPdfTextToCleanLatex((currentQ.options[3] || '-').trim())
                         ],
                         correctIndex: finalCorrect,
                         hasDetectedKey: (currentQ.inlineKey !== null || currentQ.starKey !== null || (currentQ.num !== null && keyMap[currentQ.num] !== undefined))
                     });
+                    if (currentQ.num) lastQuestionNum = currentQ.num;
                 }
                 currentQ = null;
                 currentOptIdx = -1;
             };
 
-            for (let i = 0; i < questionLines.length; i++) {
-                let line = questionLines[i].trim();
+            for (let i = 0; i < normalizedLines.length; i++) {
+                let line = normalizedLines[i].trim();
                 if (!line) continue;
 
-                // Abaikan header/footer halaman umum seperti "Halaman 1", "Page 2 of 5"
+                // Abaikan header/footer halaman umum
                 if (/^(?:Halaman|Page)\s+\d+/i.test(line)) continue;
 
-                // Cek apakah baris adalah keterangan Kunci Jawaban tepat di bawah soal (misal: "Jawaban: B" atau "Kunci: C")
+                // Cek keterangan Kunci Jawaban tepat di bawah soal (misal: "Jawaban: B" atau "Kunci: C")
                 const inlineKeyMatch = line.match(/^(?:Kunci\s*Jawaban|Kunci|Jawaban\s*Benar|Jawaban)\s*[:=\-]\s*([A-Da-d])\b/i);
                 if (inlineKeyMatch && currentQ) {
                     currentQ.inlineKey = letterToIdx[inlineKeyMatch[1].toUpperCase()];
                     continue;
                 }
 
-                // Cek apakah baris diawali nomor soal baru: "1. ...", "1) ...", "No. 1 ...", "Soal 1."
-                const qStartMatch = line.match(/^(?:No\.?\s*|Soal\s*)?(\d{1,3})\s*[\.\)]\s+(.+)$/i);
-                // Pastikan bukan opsi bernomor atau bagian kunci jawaban
+                // Cek nomor soal baru: mendukung "1. ...", "01. ...", "1) ...", "1 . ...", "No. 1 ..."
+                const qStartMatch = line.match(/^(?:No\.?\s*|Soal\s*)?0*(\d{1,3})\s*[\.\)]\s*(.+)$/i);
                 if (qStartMatch) {
                     const qNum = parseInt(qStartMatch[1], 10);
                     const restText = qStartMatch[2].trim();
 
-                    // Pastikan nomor soal masuk akal (berurutan atau mulai dari 1)
-                    const expectedNext = questions.length + 1;
-                    const isLikelyQuestion = (qNum === expectedNext) || (questions.length === 0 && qNum === 1) || (qNum > 0 && qNum <= 150 && restText.length > 8);
+                    // Validasi agar angka di dalam kalimat/opsi tidak salah dianggap sebagai nomor soal baru
+                    const currentHasOpts = currentQ && currentQ.options.some(o => o && o.trim().length > 0);
+                    const isSequential = (lastQuestionNum === 0 && qNum === 1) || (qNum === lastQuestionNum + 1) || (qNum > lastQuestionNum && qNum <= lastQuestionNum + 3);
+                    const isValidNewQ = (!currentQ && qNum >= 1 && qNum <= 200) || (currentHasOpts && isSequential) || (isSequential && restText.length >= 4);
 
-                    if (isLikelyQuestion) {
+                    if (isValidNewQ && restText.length >= 2) {
                         finalizeCurrentQuestion();
                         currentQ = {
                             num: qNum,
@@ -1485,15 +1545,15 @@ function jsonResponse(obj) {
 
                 if (!currentQ) continue;
 
-                // Cek apakah dalam 1 baris terdapat beberapa opsi sekaligus (misal: "A. Apel   B. Jeruk   C. Mangga   D. Pisang")
-                const inlineMultiOpts = [...line.matchAll(/(?:^|\s{2,})([A-Da-d])\s*[\.\)]\s+([^\n]+?)(?=(?:\s{2,}[A-Da-d]\s*[\.\)]\s+)|$)/g)];
-                if (inlineMultiOpts.length >= 2) {
-                    inlineMultiOpts.forEach(m => {
+                // Cek apakah dalam 1 baris terdapat beberapa opsi sekaligus (misal: "A. 10   B. 20   C. 30   D. 40" atau "A. x=1 B. x=2")
+                const multiOptMatches = [...line.matchAll(/(?:^|\s{2,}|\s(?=[A-Da-d][\.\)]\s))(?:\(?([A-Da-d])[\.\)])\s*([^\n]+?)(?=(?:\s{2,}\(?[A-Da-d][\.\)]|\s\(?[A-Da-d][\.\)]\s)|$)/g)];
+                if (multiOptMatches.length >= 2) {
+                    multiOptMatches.forEach(m => {
                         const optIdx = letterToIdx[m[1].toUpperCase()];
                         let optText = m[2].trim();
-                        if (optText.endsWith('*') || optText.startsWith('*')) {
+                        if (optText.endsWith('*') || optText.startsWith('*') || /\(benar\)/i.test(optText)) {
                             currentQ.starKey = optIdx;
-                            optText = optText.replace(/^\*+|\*+$/g, '').trim();
+                            optText = optText.replace(/^\*+|\*+$/g, '').replace(/\(benar\)/gi, '').trim();
                         }
                         currentQ.options[optIdx] = optText;
                         currentOptIdx = optIdx;
@@ -1501,14 +1561,13 @@ function jsonResponse(obj) {
                     continue;
                 }
 
-                // Cek apakah baris diawali satu opsi pilihan ganda: "A. ...", "a) ...", "(A) ..."
-                const singleOptMatch = line.match(/^(?:\(?([A-Da-d])[\.\)])\s*(.+)$/);
+                // Cek apakah baris diawali satu opsi pilihan ganda: "A. ...", "a) ...", "(A) ...", "A . ..."
+                const singleOptMatch = line.match(/^(?:\(?([A-Da-d])\s*[\.\)])\s*(.+)$/);
                 if (singleOptMatch) {
                     const optLetter = singleOptMatch[1].toUpperCase();
                     const optIdx = letterToIdx[optLetter];
                     let optText = singleOptMatch[2].trim();
 
-                    // Deteksi tanda bintang (*) atau "(benar)" sebagai penanda kunci jawaban
                     if (optText.endsWith('*') || optText.startsWith('*') || /\(benar\)/i.test(optText)) {
                         currentQ.starKey = optIdx;
                         optText = optText.replace(/^\*+|\*+$/g, '').replace(/\(benar\)/gi, '').trim();
@@ -1519,7 +1578,7 @@ function jsonResponse(obj) {
                     continue;
                 }
 
-                // Jika bukan nomor soal baru dan bukan opsi baru, berarti lanjutan teks dari pertanyaan atau opsi sebelumnya
+                // Lanjutan teks dari pertanyaan atau opsi sebelumnya
                 if (currentOptIdx === -1) {
                     currentQ.question += '\n' + line;
                 } else {
