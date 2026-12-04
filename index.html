@@ -951,7 +951,7 @@ function jsonResponse(obj) {
     <!-- ========================================================= -->
     <script>
         // --- 1. STATE & DATA INITIALIZATION ---
-        const DEFAULT_GS_WEBAPP_URL = "";
+        const DEFAULT_GS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzsFVv2NnpTipzWmqrALQvBVKouVQwioavUNT9Uvwjp9MAjrWcO_OxkcvTiZnk2tnyk/exec";
 
         let appState = {
             quizzes: [],
@@ -2721,6 +2721,8 @@ Tugas Anda:
             const targetUrl = appState.gsUrl || DEFAULT_GS_WEBAPP_URL;
             if (targetUrl && targetUrl.startsWith('https://script.google.com/')) {
                 appState.gsUrl = targetUrl;
+                localStorage.setItem('eduquiz_gs_url', targetUrl);
+                updateDbBanner();
                 await fetchFromGoogleSheets(false);
             } else {
                 loadLocalState();
