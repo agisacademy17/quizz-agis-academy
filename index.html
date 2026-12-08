@@ -289,7 +289,7 @@
 
                             <!-- Opsi Pilihan Ganda -->
                             <div id="options-container" class="space-y-3">
-                                <!-- Opsi A, B, C, D dirender di sini -->
+                                <!-- Opsi A, B, C, D, ... dirender di sini -->
                             </div>
                         </div>
 
@@ -590,7 +590,7 @@
                                 </div>
                                 <div>
                                     <h3 class="font-bold text-base">AI PDF-to-Quiz Converter (Auto LaTeX)</h3>
-                                    <p class="text-xs text-indigo-100">Ekstrak langsung soal PG, kunci jawaban & rapikan rumus ke LaTeX via Gemini AI</p>
+                                    <p class="text-xs text-indigo-100">Ekstrak langsung soal PG, kunci jawaban &amp; rapikan rumus ke LaTeX via Gemini AI</p>
                                 </div>
                             </div>
 
@@ -600,8 +600,21 @@
                                     <label for="pdf-upload-input" class="cursor-pointer flex flex-col items-center">
                                         <i class="fa-solid fa-cloud-arrow-up text-2xl mb-2"></i>
                                         <span id="pdf-file-label" class="text-sm font-medium">Klik untuk pilih file PDF soal PG</span>
-                                        <span class="text-xs text-indigo-200 mt-1">Gemini AI otomatis membaca seluruh soal, kunci jawaban & menulis rumus dalam LaTeX</span>
+                                        <span id="pdf-total-pages-badge" class="hidden mt-1.5 text-[11px] font-bold bg-white/20 text-amber-200 px-2.5 py-0.5 rounded-full"></span>
+                                        <span class="text-xs text-indigo-200 mt-1">Gemini AI otomatis membaca seluruh soal, kunci jawaban &amp; menulis rumus dalam LaTeX</span>
                                     </label>
+                                </div>
+
+                                <!-- Pilih Halaman PDF yang Akan Diekstrak -->
+                                <div>
+                                    <div class="flex items-center justify-between mb-1">
+                                        <label for="pdf-page-range" class="block text-xs text-indigo-100 font-medium">
+                                            <i class="fa-regular fa-file-lines mr-1"></i> Halaman yang Diekstrak
+                                        </label>
+                                        <span class="text-[10px] text-indigo-200">Kosongkan = Semua halaman</span>
+                                    </div>
+                                    <input type="text" id="pdf-page-range" placeholder="Semua halaman (cth: 1-5 atau 1, 3, 6-8)" class="w-full px-3 py-2 rounded-xl bg-white/15 border border-white/20 text-white placeholder-indigo-200/80 text-sm outline-none focus:ring-2 focus:ring-white/40">
+                                    <p class="text-[10px] text-indigo-200/90 mt-1">Tips: Jika kunci jawaban ada di halaman akhir (misal hal. 12), tulis <b>1-5, 12</b> agar kunci ikut dicocokkan.</p>
                                 </div>
 
                                 <div class="grid grid-cols-2 gap-3">
@@ -613,6 +626,7 @@
                                             <option value="20" class="text-slate-900">Maksimal 20 Soal</option>
                                             <option value="25" class="text-slate-900">Maksimal 25 Soal</option>
                                             <option value="40" class="text-slate-900">Maksimal 40 Soal</option>
+                                            <option value="50" class="text-slate-900">Maksimal 50 Soal</option>
                                         </select>
                                     </div>
                                     <div>
@@ -626,12 +640,12 @@
 
                                 <div class="bg-white/10 rounded-xl p-3 text-[11px] text-indigo-100 leading-relaxed">
                                     <i class="fa-solid fa-robot text-amber-300 mr-1"></i>
-                                    <b>Konversi Cerdas Gemini AI:</b> Mendukung soal 1-kolom maupun 2-kolom, pecahan bertingkat, akar, pangkat, simbol kimia, serta otomatis mencocokkan kunci jawaban dari halaman akhir PDF. <i>(Jika di-deploy ke GitHub Pages, masukkan Gemini API Key gratis di Tab 4).</i>
+                                    <b>Konversi Cerdas Gemini AI (Smart Batching):</b> Dioptimalkan khusus untuk <b>API Key Gratis</b> &amp; paket soal besar (35–50+ soal) dengan pemecahan batch adaptif, auto-recovery jika respons terpotong, jeda otomatis saat limit 429, serta dukungan PDF hasil scan &amp; LaTeX. <i>(Atur API Key gratis di Tab 5).</i>
                                 </div>
 
                                 <div class="flex flex-col gap-2">
                                     <button id="btn-generate-pdf" onclick="generateQuizFromPDF(false)" class="w-full bg-white text-indigo-700 hover:bg-indigo-50 font-bold py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-sm">
-                                        <i class="fa-solid fa-sparkles"></i> Ekstrak & Rapikan LaTeX dengan Gemini AI
+                                        <i class="fa-solid fa-sparkles"></i> Ekstrak &amp; Rapikan LaTeX dengan Gemini AI
                                     </button>
                                     <button id="btn-regenerate-pdf" onclick="regenerateQuizFromPDF()" class="hidden w-full bg-amber-400 text-slate-950 hover:bg-amber-300 font-bold py-2.5 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-xs">
                                         <i class="fa-solid fa-arrows-rotate"></i> Regenerate Ulang (Mode Pemindaian Mendalam)
@@ -641,12 +655,12 @@
                                 <!-- Status Loading Ekstraksi -->
                                 <div id="pdf-loading-box" class="hidden bg-black/20 rounded-xl p-3 flex items-center gap-3 text-xs">
                                     <div class="loader shrink-0"></div>
-                                    <span id="pdf-loading-text">Gemini AI sedang membaca PDF, mengekstrak soal & memformat LaTeX...</span>
+                                    <span id="pdf-loading-text">Gemini AI sedang membaca PDF, mengekstrak soal &amp; memformat LaTeX...</span>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Form Tambah Soal Manual -->
+                        <!-- Form Tambah Soal Manual (Opsi Dinamis Bisa Tambah / Kurang) -->
                         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
                             <div class="flex items-center justify-between mb-3">
                                 <h3 class="font-bold text-base text-slate-900 flex items-center gap-2">
@@ -668,19 +682,31 @@
                                     <input type="file" id="manual-q-image" accept="image/*" class="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand-50 file:text-brand-600 hover:file:bg-brand-100 mb-2">
                                     <input type="url" id="manual-q-image-url" placeholder="Atau tempel Link Google Drive / URL gambar..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-brand-500">
                                 </div>
-                                <div class="grid grid-cols-1 gap-2">
-                                    <input type="text" id="manual-opt-a" required placeholder="Opsi A (contoh: $x = \frac{1}{2}$ atau $x = -3$)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
-                                    <input type="text" id="manual-opt-b" required placeholder="Opsi B" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
-                                    <input type="text" id="manual-opt-c" required placeholder="Opsi C" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
-                                    <input type="text" id="manual-opt-d" required placeholder="Opsi D" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
+
+                                <!-- Bagian Opsi Dinamis (Tambah / Kurang Opsi) -->
+                                <div class="space-y-2">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <label class="block text-xs font-semibold text-slate-600">
+                                            Pilihan Jawaban (<span id="manual-options-count-badge">4</span> Opsi) *
+                                        </label>
+                                        <div class="flex items-center gap-1.5">
+                                            <button type="button" onclick="removeLastManualOptionRow()" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold inline-flex items-center gap-1 transition-all" title="Kurangi Opsi Terakhir">
+                                                <i class="fa-solid fa-minus"></i> Kurangi
+                                            </button>
+                                            <button type="button" onclick="addManualOptionRow()" class="px-2.5 py-1 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 text-xs font-semibold inline-flex items-center gap-1 transition-all" title="Tambah Opsi Baru">
+                                                <i class="fa-solid fa-plus"></i> Tambah Opsi
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div id="manual-options-container" class="space-y-2">
+                                        <!-- Baris input opsi dinamis dirender oleh JS -->
+                                    </div>
                                 </div>
+
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-600 mb-1">Kunci Jawaban Benar</label>
                                     <select id="manual-correct" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-emerald-700 bg-emerald-50">
-                                        <option value="0">Opsi A</option>
-                                        <option value="1">Opsi B</option>
-                                        <option value="2">Opsi C</option>
-                                        <option value="3">Opsi D</option>
+                                        <!-- Opsi kunci dinamis dirender oleh JS -->
                                     </select>
                                 </div>
                                 <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-xl text-sm transition-all">
@@ -695,7 +721,7 @@
                         <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
                             <div>
                                 <h3 class="font-bold text-base sm:text-lg text-slate-900">Daftar Soal Terbentuk</h3>
-                                <p class="text-xs text-slate-500">Klik opsi A/B/C/D untuk mengubah kunci, atau klik Edit untuk menyisipkan gambar Drive.</p>
+                                <p class="text-xs text-slate-500">Klik opsi untuk mengubah kunci, atau klik Edit untuk menambah/mengurangi opsi &amp; menyisipkan gambar Drive.</p>
                             </div>
                             <div class="flex flex-wrap items-center gap-2">
                                 <button type="button" onclick="deleteAllQuestionsInQuiz()" id="btn-delete-all-questions" data-confirm="false" class="text-xs bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all">
@@ -752,7 +778,7 @@
                                     <th class="py-3 px-4 text-center">Benar</th>
                                     <th class="py-3 px-4 text-center">Pelanggaran</th>
                                     <th class="py-3 px-4 text-center">Skor</th>
-                                    <th class="py-3 px-4 text-center">Aksi & Analisis</th>
+                                    <th class="py-3 px-4 text-center">Aksi &amp; Analisis</th>
                                 </tr>
                             </thead>
                             <tbody id="recap-table-body" class="divide-y divide-slate-100">
@@ -797,7 +823,7 @@
                             </div>
 
                             <button type="button" onclick="saveSecuritySettings()" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs shadow-sm transition-all flex items-center justify-center gap-2">
-                                <i class="fa-solid fa-floppy-disk"></i> Simpan & Sinkronkan Pengaturan Keamanan
+                                <i class="fa-solid fa-floppy-disk"></i> Simpan &amp; Sinkronkan Pengaturan Keamanan
                             </button>
                         </div>
 
@@ -819,7 +845,7 @@
                                 <table class="w-full text-left border-collapse text-xs">
                                     <thead>
                                         <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
-                                            <th class="py-2.5 px-3">Peserta & Kelas</th>
+                                            <th class="py-2.5 px-3">Peserta &amp; Kelas</th>
                                             <th class="py-2.5 px-3">Ujian</th>
                                             <th class="py-2.5 px-3 text-center">Progres</th>
                                             <th class="py-2.5 px-3 text-center">Pelanggaran</th>
@@ -840,7 +866,7 @@
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
                             <div>
                                 <h3 class="font-bold text-base text-slate-900 flex items-center gap-2">
-                                    <i class="fa-solid fa-triangle-exclamation text-amber-500"></i> Rekap Log Pelanggaran & Kecurangan Ujian
+                                    <i class="fa-solid fa-triangle-exclamation text-amber-500"></i> Rekap Log Pelanggaran &amp; Kecurangan Ujian
                                 </h3>
                                 <p class="text-xs text-slate-500">Catatan otomatis setiap kali siswa membuka tab baru, split-screen, floating window, atau mencoba screenshot.</p>
                             </div>
@@ -884,7 +910,7 @@
                                 <i class="fa-solid fa-wand-magic-sparkles text-indigo-600"></i> Pengaturan Gemini API Key (Gratis)
                             </h3>
                             <p class="text-xs text-slate-500 mb-3 leading-relaxed">
-                                Diperlukan jika aplikasi di-hosting di <b>GitHub Pages</b> agar konversi PDF & penulisan LaTeX otomatis berjalan via Gemini AI. Dapatkan API Key gratis di <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="text-brand-600 font-semibold underline">Google AI Studio</a>.
+                                Diperlukan jika aplikasi di-hosting di <b>GitHub Pages</b> agar konversi PDF &amp; penulisan LaTeX otomatis berjalan via Gemini AI. Dapatkan API Key gratis di <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="text-brand-600 font-semibold underline">Google AI Studio</a>.
                             </p>
                             <div class="flex gap-2">
                                 <input type="password" id="gemini-api-key-input" placeholder="AIzaSy..." class="flex-1 px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-mono outline-none focus:ring-2 focus:ring-brand-500">
@@ -908,7 +934,7 @@
                                 </div>
                                 <div class="flex gap-2">
                                     <button onclick="saveGsUrl()" class="flex-1 bg-brand-600 hover:bg-brand-700 text-white font-semibold py-2.5 rounded-xl text-xs transition-all">
-                                        Simpan & Hubungkan
+                                        Simpan &amp; Hubungkan
                                     </button>
                                     <button onclick="testGsConnection()" class="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-xs">
                                         Tes Koneksi
@@ -939,7 +965,7 @@
                             <ol class="list-decimal list-inside space-y-2 text-slate-300 leading-relaxed">
                                 <li>Buka <b>Google Sheets</b> baru di Google Drive Anda.</li>
                                 <li>Klik menu <b>Ekstensi (Extensions) &gt; Apps Script</b>.</li>
-                                <li>Hapus semua kode bawaan, lalu <b>Salin & Tempel</b> kode di samping kanan ini.</li>
+                                <li>Hapus semua kode bawaan, lalu <b>Salin &amp; Tempel</b> kode di samping kanan ini.</li>
                                 <li>Klik tombol <b>Terapkan (Deploy) &gt; Deployment baru</b>.</li>
                                 <li>Pilih jenis <b>Aplikasi Web (Web App)</b>, atur akses menjadi <b>Siapa saja (Anyone)</b>.</li>
                                 <li>Salin URL Web App yang muncul dan tempelkan pada kolom di atas.</li>
@@ -954,7 +980,7 @@
                                 <span class="w-3 h-3 rounded-full bg-rose-500"></span>
                                 <span class="w-3 h-3 rounded-full bg-amber-500"></span>
                                 <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
-                                <span class="text-xs font-mono text-slate-300 ml-2">Code.gs (Google Apps Script v2.0)</span>
+                                <span class="text-xs font-mono text-slate-300 ml-2">Code.gs (Google Apps Script v3.1 Dynamic Options)</span>
                             </div>
                             <button onclick="copyGsCode()" class="bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all">
                                 <i class="fa-regular fa-copy"></i> Salin Kode GS
@@ -1007,17 +1033,18 @@
 
     <!-- Footer -->
     <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-400">
-        EduQuiz Pro &bull; Full-Stack Interactive Quiz Platform dengan Smart PDF-to-Quiz Converter & Google Apps Script DB
+        EduQuiz Pro &bull; Full-Stack Interactive Quiz Platform dengan Smart PDF-to-Quiz Converter &amp; Google Apps Script DB
     </footer>
 
     <!-- Simpan Kode GS dalam template tersembunyi agar aman dari parser JS di GitHub Pages -->
     <script type="text/plain" id="raw-gs-code-template">/**
  * ============================================================================
- * EDUQUIZ PRO - GOOGLE APPS SCRIPT DATABASE BACKEND (Code.gs - VERSI 3.0)
+ * EDUQUIZ PRO - GOOGLE APPS SCRIPT DATABASE BACKEND (Code.gs - VERSI 3.1)
  * ============================================================================
  * Mendukung penuh:
  * - Manajemen Paket Quiz & Pengaturan Durasi Waktu Per Kuis (duration)
- * - Penyimpanan Soal Pilihan Ganda, Formula LaTeX, Kunci Jawaban & Gambar Soal (image)
+ * - Penyimpanan Soal Pilihan Ganda Dinamis (2 s.d. 8 opsi via optionsJson + kompatibel optA-optD)
+ * - Formula LaTeX, Kunci Jawaban & Gambar Soal (image)
  * - Pencatatan Hasil Pengerjaan CBT TKA Siswa, Detail Analisis & Jumlah Pelanggaran
  * - Monitoring Live Peserta Sedang Ujian (ActiveSessions), Kontrol Aktif/Nonaktif & Log Kecurangan
  *
@@ -1044,17 +1071,30 @@ function doGet(e) {
       const qList = questions
         .filter(function(item) { return String(item.quizId) === String(q.id); })
         .map(function(item) {
-          return {
-            id: String(item.id || ''),
-            question: String(item.question || ''),
-            image: item.image ? String(item.image) : '',
-            options: [
+          let parsedOpts = null;
+          if (item.optionsJson) {
+            try {
+              const arr = JSON.parse(String(item.optionsJson));
+              if (Array.isArray(arr) && arr.length >= 2) {
+                parsedOpts = arr.map(function(o) { return String(o !== undefined ? o : ''); });
+              }
+            } catch (err) {}
+          }
+          if (!parsedOpts) {
+            parsedOpts = [
               String(item.optA !== undefined ? item.optA : ''),
               String(item.optB !== undefined ? item.optB : ''),
               String(item.optC !== undefined ? item.optC : ''),
               String(item.optD !== undefined ? item.optD : '')
-            ],
-            correctIndex: Number(item.correctIndex) || 0
+            ];
+          }
+          const cIdx = Number(item.correctIndex) || 0;
+          return {
+            id: String(item.id || ''),
+            question: String(item.question || ''),
+            image: item.image ? String(item.image) : '',
+            options: parsedOpts,
+            correctIndex: (cIdx >= 0 && cIdx < parsedOpts.length) ? cIdx : 0
           };
         });
 
@@ -1125,7 +1165,7 @@ function doGet(e) {
     });
   }
 
-  return jsonResponse({ status: 'ok', message: 'EduQuiz Pro GS Database Active (v3.0 Anti-Cheat)' });
+  return jsonResponse({ status: 'ok', message: 'EduQuiz Pro GS Database Active (v3.1 Dynamic Options)' });
 }
 
 function doPost(e) {
@@ -1145,8 +1185,8 @@ function doPost(e) {
       qSheet.getRange(1, 1, 1, 5).setFontWeight('bold');
 
       questSheet.clearContents();
-      questSheet.appendRow(['id', 'quizId', 'question', 'optA', 'optB', 'optC', 'optD', 'correctIndex', 'image']);
-      questSheet.getRange(1, 1, 1, 9).setFontWeight('bold');
+      questSheet.appendRow(['id', 'quizId', 'question', 'optA', 'optB', 'optC', 'optD', 'correctIndex', 'image', 'optionsJson']);
+      questSheet.getRange(1, 1, 1, 10).setFontWeight('bold');
 
       const quizRows = [];
       const questionRows = [];
@@ -1161,7 +1201,9 @@ function doPost(e) {
         ]);
 
         (quiz.questions || []).forEach(function(q) {
-          const opts = Array.isArray(q.options) ? q.options : ['', '', '', ''];
+          const opts = Array.isArray(q.options) && q.options.length >= 2
+            ? q.options.map(function(o) { return String(o !== undefined ? o : ''); })
+            : ['', '', '', ''];
           let imgVal = q.image ? String(q.image) : '';
           if (imgVal.length > 49500) imgVal = '';
 
@@ -1174,13 +1216,14 @@ function doPost(e) {
             String(opts[2] || ''),
             String(opts[3] || ''),
             Number(q.correctIndex) || 0,
-            imgVal
+            imgVal,
+            JSON.stringify(opts)
           ]);
         });
       });
 
       if (quizRows.length > 0) qSheet.getRange(2, 1, quizRows.length, 5).setValues(quizRows);
-      if (questionRows.length > 0) questSheet.getRange(2, 1, questionRows.length, 9).setValues(questionRows);
+      if (questionRows.length > 0) questSheet.getRange(2, 1, questionRows.length, 10).setValues(questionRows);
 
       return jsonResponse({ status: 'success', message: 'Seluruh Quiz, Waktu & Soal berhasil disinkronkan!' });
     }
@@ -1234,7 +1277,6 @@ function doPost(e) {
       return jsonResponse({ status: 'success', message: 'Data rekap siswa berhasil diperbarui!' });
     }
 
-    // Update Status Peserta Sedang Mengerjakan Ujian (Heartbeat / Kunci / Aktif / Nonaktif)
     if (action === 'upsertSession') {
       const sSheet = ss.getSheetByName('ActiveSessions');
       const s = data.session || {};
@@ -1246,7 +1288,6 @@ function doPost(e) {
           break;
         }
       }
-      // Pertahankan status DISABLED jika admin telah menonaktifkan peserta tersebut
       let finalStatus = String(s.status || 'ACTIVE');
       if (foundRow !== -1 && !data.forceAdminOverride) {
         const existingStatus = String(rows[foundRow - 1][7] || '');
@@ -1273,7 +1314,6 @@ function doPost(e) {
       return jsonResponse({ status: 'success', sessionStatus: finalStatus });
     }
 
-    // Simpan Log Pelanggaran / Kecurangan Siswa
     if (action === 'logViolation') {
       const vSheet = ss.getSheetByName('ViolationLogs');
       const v = data.log || {};
@@ -1290,7 +1330,6 @@ function doPost(e) {
       return jsonResponse({ status: 'success' });
     }
 
-    // Sinkronisasi Pengaturan Anti-Nyontek & Token
     if (action === 'syncSecuritySettings') {
       const setSheet = ss.getSheetByName('SecuritySettings');
       const cfg = data.settings || {};
@@ -1314,7 +1353,7 @@ function doPost(e) {
 function initSheets(ss) {
   const schema = {
     'Quizzes': ['id', 'title', 'description', 'duration', 'token'],
-    'Questions': ['id', 'quizId', 'question', 'optA', 'optB', 'optC', 'optD', 'correctIndex', 'image'],
+    'Questions': ['id', 'quizId', 'question', 'optA', 'optB', 'optC', 'optD', 'correctIndex', 'image', 'optionsJson'],
     'Recaps': ['timestamp', 'studentName', 'studentClass', 'quizTitle', 'correctCount', 'totalQuestions', 'score', 'violationCount', 'answersDetail'],
     'ActiveSessions': ['sessionId', 'studentName', 'studentClass', 'quizId', 'quizTitle', 'progress', 'violations', 'status', 'lastUpdate'],
     'ViolationLogs': ['id', 'timestamp', 'studentName', 'studentClass', 'quizTitle', 'reason', 'count', 'actionTaken'],
@@ -1366,6 +1405,13 @@ function jsonResponse(obj) {
     <script>
         // --- 1. STATE & DATA INITIALIZATION ---
         const DEFAULT_GS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzsFVv2NnpTipzWmqrALQvBVKouVQwioavUNT9Uvwjp9MAjrWcO_OxkcvTiZnk2tnyk/exec";
+        const OPTION_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+        const MIN_OPTIONS_PER_QUESTION = 2;
+        const MAX_OPTIONS_PER_QUESTION = 8;
+
+        function getOptionLetter(idx) {
+            return OPTION_LETTERS[idx] || String(idx + 1);
+        }
 
         let appState = {
             quizzes: [],
@@ -1423,12 +1469,10 @@ function jsonResponse(obj) {
             if (!rawText) return '';
             let text = String(rawText);
 
-            // Jika sudah memiliki delimiter LaTeX eksplisit ($...$, \(...\), \[...\]), rapikan spasi saja
             if (/\$|\\\(|\\\[/.test(text)) {
                 return text;
             }
 
-            // Konversi simbol Unicode matematika/Yunani yang sering muncul dari hasil ekstraksi PDF menjadi LaTeX rapi
             const unicodeMap = [
                 [/√\(([^)]+)\)/g, '$\\sqrt{$1}$'],
                 [/√([a-zA-Z0-9]+)/g, '$\\sqrt{$1}$'],
@@ -1457,7 +1501,6 @@ function jsonResponse(obj) {
                 text = text.replace(pattern, replacement);
             });
 
-            // Deteksi ekspresi eksponen/subskrip umum di luar blok $...$ (misal: x^2, 10^-3, H_2O, cm^2)
             text = text.replace(/(^|[\s(\[=+\-*/])([a-zA-Z0-9]+(?:\^\{?[a-zA-Z0-9+\-]+\}?|_\{?[a-zA-Z0-9+\-]+\}?)+)(?=$|[\s.,;:)\]?!])/g, (match, prefix, expr) => {
                 const formattedExpr = expr
                     .replace(/\^([a-zA-Z0-9+\-]{2,})/g, '^{$1}')
@@ -1465,13 +1508,11 @@ function jsonResponse(obj) {
                 return `${prefix}$${formattedExpr}$`;
             });
 
-            // Gabungkan blok $...$ yang bersebelahan dengan operator matematika agar menyatu mulus
             text = text.replace(/\$\s*([=+\-*/<>])\s*\$/g, ' $1 ');
 
             return text;
         }
 
-        // Konverter Otomatis Teks Ekstraksi PDF -> Format LaTeX Rapi (Disimpan langsung ke Quiz)
         function convertPdfTextToCleanLatex(rawText) {
             if (!rawText) return '';
             let text = String(rawText)
@@ -1479,7 +1520,6 @@ function jsonResponse(obj) {
                 .replace(/[ \t]+/g, ' ')
                 .trim();
 
-            // 1. Konversi superskrip & subskrip Unicode dari PDF ke notasi eksponen/indeks standar
             const unicodeSupMap = {
                 '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4',
                 '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9',
@@ -1500,7 +1540,6 @@ function jsonResponse(obj) {
                 return `${base}_{${converted}}`;
             });
 
-            // 2. Konversi pecahan Unicode umum (½, ⅓, ¼, ¾, dll.) ke \frac
             const unicodeFracMap = {
                 '½': '$\\frac{1}{2}$', '⅓': '$\\frac{1}{3}$', '⅔': '$\\frac{2}{3}$',
                 '¼': '$\\frac{1}{4}$', '¾': '$\\frac{3}{4}$', '⅕': '$\\frac{1}{5}$',
@@ -1512,11 +1551,9 @@ function jsonResponse(obj) {
                 text = text.split(ch).join(unicodeFracMap[ch]);
             });
 
-            // 3. Konversi simbol akar dari PDF: √(x+1) atau √144 -> $\sqrt{...}$
             text = text.replace(/√\s*\(([^()]+)\)/g, '$\\sqrt{$1}$');
             text = text.replace(/√\s*([a-zA-Z0-9^{}_]+)/g, '$\\sqrt{$1}$');
 
-            // 4. Konversi simbol matematika & Yunani ke perintah LaTeX
             const symbolLatexMap = [
                 [/π/g, '$\\pi$'], [/θ/g, '$\\theta$'], [/α/g, '$\\alpha$'],
                 [/β/g, '$\\beta$'], [/γ/g, '$\\gamma$'], [/Δ/g, '$\\Delta$'],
@@ -1534,14 +1571,11 @@ function jsonResponse(obj) {
                 text = text.replace(regex, rep);
             });
 
-            // 5. Konversi pecahan aljabar / angka bertanda kurung atau eksplisit: (a+b)/(c+d) -> $\frac{a+b}{c+d}$
             text = text.replace(/\(([^()]+)\)\s*\/\s*\(([^()]+)\)/g, '$\\frac{$1}{$2}$');
             text = text.replace(/\(([^()]+)\)\s*\/\s*(\d{1,3}|[a-zA-Z](?:\^\{?[0-9a-zA-Z]+\}?)?)(?=$|[\s.,;:)=+\-*?!])/g, '$\\frac{$1}{$2}$');
             text = text.replace(/(^|[\s(=+\-*])(\d{1,3}|[a-zA-Z](?:\^\{?[0-9a-zA-Z]+\}?)?)\s*\/\s*\(([^()]+)\)/g, '$1$\\frac{$2}{$3}$');
-            // Pecahan angka/variabel sederhana di konteks matematika (hindari tanggal seperti 12/05/2026)
             text = text.replace(/(^|[\s(=+\-*])(\d{1,3}|[a-zA-Z](?:\^\{?[0-9a-zA-Z]+\}?)?)\s*\/\s*(\d{1,3}|[a-zA-Z](?:\^\{?[0-9a-zA-Z]+\}?)?)(?=$|[\s.,;:)=+\-*?!])/g, '$1$\\frac{$2}{$3}$');
 
-            // 6. Bungkus ekspresi pangkat/subskrip (x^2, 10^{-3}, H_{2}O, sin^2 x) ke dalam $...$
             text = text.replace(/(^|[\s(\[=+\-*])([a-zA-Z0-9]+(?:\^\{?[a-zA-Z0-9+\-]+\}?|_\{?[a-zA-Z0-9+\-]+\}?)+)(?=$|[\s.,;:)\]?!])/g, (match, prefix, expr) => {
                 const cleanExpr = expr
                     .replace(/\^([a-zA-Z0-9+\-]{2,})/g, '^{$1}')
@@ -1549,13 +1583,10 @@ function jsonResponse(obj) {
                 return `${prefix}$${cleanExpr}$`;
             });
 
-            // 7. Konversi fungsi trigonometri, limit & logaritma ke perintah LaTeX
             text = text.replace(/\b(sin|cos|tan|csc|sec|cot|log|ln)\s*\(([^()]+)\)/g, '$\\$1($2)$');
             text = text.replace(/\b(sin|cos|tan|log|ln)\s+([0-9a-zA-Z\\^{}_]+(?:\^\circ)?)/g, '$\\$1 $2$');
 
-            // 8. Deteksi persamaan / pertidaksamaan matematika utuh (misal: 2x + 3y = 12 atau f(x) = 3x - 5)
             text = text.replace(/(^|[\s:;])((?:[a-zA-Z]\([a-zA-Z]\)|[0-9a-zA-Z\\^{}_]+)(?:\s*[+\-*/]\s*[0-9a-zA-Z\\^{}_]+)*\s*(?:=|<=|>=|<|>)\s*[0-9a-zA-Z\\^{}_+\-*/\s()]+?)(?=$|[.,;:?!](?:\s|$)|\n)/g, (match, prefix, eq) => {
-                // Pastikan mengandung angka/simbol matematika dan bukan kalimat biasa
                 if (/[0-9=+\-*/^_]/.test(eq) && eq.trim().length <= 60 && !/[a-zA-Z]{4,}/.test(eq.replace(/\\(frac|sqrt|sin|cos|tan|log|ln|pi|theta|alpha|beta|gamma|Delta|times|div|pm|leq|geq|neq|approx|circ)/g, ''))) {
                     const stripped = eq.replace(/\$/g, '').trim();
                     return `${prefix}$${stripped}$`;
@@ -1563,7 +1594,6 @@ function jsonResponse(obj) {
                 return match;
             });
 
-            // 9. Gabungkan dua blok $...$ yang berdekatan atau dipisahkan spasi/operator matematika agar menyatu mulus
             let prev;
             do {
                 prev = text;
@@ -1607,7 +1637,6 @@ function jsonResponse(obj) {
                     console.warn('KaTeX render warning:', e);
                 }
             } else {
-                // Jika script KaTeX (defer) belum selesai dimuat saat awal load, coba ulangi sesaat lagi
                 setTimeout(() => {
                     if (typeof window.renderMathInElement === 'function') {
                         renderLatexInElement(el);
@@ -1622,13 +1651,14 @@ function jsonResponse(obj) {
                 loadLocalState();
                 const codeBlock = document.getElementById('gs-code-block');
                 if (codeBlock) codeBlock.textContent = getGsCodeText();
-                
+
                 const urlInput = document.getElementById('gs-webapp-url');
                 if (urlInput) urlInput.value = appState.gsUrl;
 
                 const geminiInput = document.getElementById('gemini-api-key-input');
                 if (geminiInput) geminiInput.value = appState.geminiApiKey;
 
+                initManualOptionsForm();
                 updateDbBanner();
                 renderStudentQuizGrid();
                 renderAdminQuizList();
@@ -1830,10 +1860,10 @@ function jsonResponse(obj) {
                 const panel = document.getElementById(`panel-${t}`);
                 if (!btn || !panel) return;
                 if (t === tabName) {
-                    btn.className = 'py-4 text-sm tab-active flex items-center gap-2';
+                    btn.className = 'py-3.5 sm:py-4 text-xs sm:text-sm tab-active flex items-center gap-2 shrink-0';
                     panel.classList.remove('hidden');
                 } else {
-                    btn.className = 'py-4 text-sm text-slate-500 hover:text-slate-800 flex items-center gap-2';
+                    btn.className = 'py-3.5 sm:py-4 text-xs sm:text-sm text-slate-500 hover:text-slate-800 flex items-center gap-2 shrink-0';
                     panel.classList.add('hidden');
                 }
             });
@@ -1843,6 +1873,177 @@ function jsonResponse(obj) {
                 renderSecurityAndMonitoringUI();
                 if (appState.gsUrl) fetchFromGoogleSheets(true);
             }
+        }
+
+        // --- 4. MANAJEMEN OPSI DINAMIS (FORM MANUAL & FORM EDIT SOAL) ---
+        function createManualOptionRowElement(value = '') {
+            const row = document.createElement('div');
+            row.className = 'manual-option-row flex items-center gap-2';
+            row.innerHTML = `
+                <span class="manual-opt-badge w-7 h-7 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0">A</span>
+                <input type="text" required value="${escapeHtmlSafe(value)}" placeholder="Opsi A" class="manual-opt-input flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                <button type="button" onclick="removeManualOptionRow(this)" class="manual-opt-remove p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs transition-all shrink-0" title="Hapus Opsi">
+                    <i class="fa-solid fa-trash"></i>
+                </button>
+            `;
+            return row;
+        }
+
+        function initManualOptionsForm(initialCount = 4) {
+            const container = document.getElementById('manual-options-container');
+            if (!container) return;
+            container.innerHTML = '';
+            for (let i = 0; i < initialCount; i++) {
+                container.appendChild(createManualOptionRowElement(''));
+            }
+            refreshManualOptionLabels(0);
+        }
+
+        function addManualOptionRow(value = '') {
+            const container = document.getElementById('manual-options-container');
+            if (!container) return;
+            const currentRows = container.querySelectorAll('.manual-option-row');
+            if (currentRows.length >= MAX_OPTIONS_PER_QUESTION) {
+                return showToast(`Maksimal ${MAX_OPTIONS_PER_QUESTION} opsi jawaban per soal.`, 'warning');
+            }
+            container.appendChild(createManualOptionRowElement(value));
+            refreshManualOptionLabels();
+        }
+
+        function removeManualOptionRow(btnEl) {
+            const container = document.getElementById('manual-options-container');
+            if (!container) return;
+            const currentRows = container.querySelectorAll('.manual-option-row');
+            if (currentRows.length <= MIN_OPTIONS_PER_QUESTION) {
+                return showToast(`Minimal harus ada ${MIN_OPTIONS_PER_QUESTION} opsi jawaban.`, 'warning');
+            }
+            const row = btnEl.closest('.manual-option-row');
+            if (row) row.remove();
+            refreshManualOptionLabels();
+        }
+
+        function removeLastManualOptionRow() {
+            const container = document.getElementById('manual-options-container');
+            if (!container) return;
+            const currentRows = container.querySelectorAll('.manual-option-row');
+            if (currentRows.length <= MIN_OPTIONS_PER_QUESTION) {
+                return showToast(`Minimal harus ada ${MIN_OPTIONS_PER_QUESTION} opsi jawaban.`, 'warning');
+            }
+            currentRows[currentRows.length - 1].remove();
+            refreshManualOptionLabels();
+        }
+
+        function refreshManualOptionLabels(preferredCorrectIdx = null) {
+            const container = document.getElementById('manual-options-container');
+            const selectEl = document.getElementById('manual-correct');
+            const countBadge = document.getElementById('manual-options-count-badge');
+            if (!container || !selectEl) return;
+
+            const prevSelected = preferredCorrectIdx !== null
+                ? preferredCorrectIdx
+                : (parseInt(selectEl.value, 10) || 0);
+
+            const rows = Array.from(container.querySelectorAll('.manual-option-row'));
+            rows.forEach((row, idx) => {
+                const letter = getOptionLetter(idx);
+                const badge = row.querySelector('.manual-opt-badge');
+                const input = row.querySelector('.manual-opt-input');
+                const removeBtn = row.querySelector('.manual-opt-remove');
+
+                if (badge) badge.textContent = letter;
+                if (input) input.placeholder = idx === 0
+                    ? `Opsi ${letter} (contoh: $x = \\frac{1}{2}$)`
+                    : `Opsi ${letter}`;
+                if (removeBtn) {
+                    removeBtn.disabled = rows.length <= MIN_OPTIONS_PER_QUESTION;
+                    removeBtn.classList.toggle('opacity-40', rows.length <= MIN_OPTIONS_PER_QUESTION);
+                    removeBtn.classList.toggle('cursor-not-allowed', rows.length <= MIN_OPTIONS_PER_QUESTION);
+                }
+            });
+
+            if (countBadge) countBadge.textContent = rows.length;
+
+            const clampedIdx = Math.min(Math.max(0, prevSelected), Math.max(0, rows.length - 1));
+            selectEl.innerHTML = rows.map((_, idx) =>
+                `<option value="${idx}" ${idx === clampedIdx ? 'selected' : ''}>Opsi ${getOptionLetter(idx)}</option>`
+            ).join('');
+        }
+
+        function addEditOptionRow(questionId, value = '') {
+            const container = document.getElementById(`edit-options-container-${questionId}`);
+            if (!container) return;
+            const currentRows = container.querySelectorAll('.edit-option-row');
+            if (currentRows.length >= MAX_OPTIONS_PER_QUESTION) {
+                return showToast(`Maksimal ${MAX_OPTIONS_PER_QUESTION} opsi jawaban per soal.`, 'warning');
+            }
+            const row = document.createElement('div');
+            row.className = 'edit-option-row flex items-center gap-2';
+            row.innerHTML = `
+                <span class="edit-opt-badge w-7 h-7 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0">A</span>
+                <input type="text" required value="${escapeHtmlSafe(value)}" placeholder="Isi opsi..." class="edit-opt-input flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white outline-none focus:ring-2 focus:ring-brand-500">
+                <button type="button" onclick="removeEditOptionRow('${questionId}', this)" class="edit-opt-remove p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs shrink-0 transition-all" title="Hapus Opsi">
+                    <i class="fa-solid fa-trash"></i>
+                </button>
+            `;
+            container.appendChild(row);
+            refreshEditOptionLabels(questionId);
+        }
+
+        function removeEditOptionRow(questionId, btnEl) {
+            const container = document.getElementById(`edit-options-container-${questionId}`);
+            if (!container) return;
+            const currentRows = container.querySelectorAll('.edit-option-row');
+            if (currentRows.length <= MIN_OPTIONS_PER_QUESTION) {
+                return showToast(`Minimal harus ada ${MIN_OPTIONS_PER_QUESTION} opsi jawaban.`, 'warning');
+            }
+            const row = btnEl.closest('.edit-option-row');
+            if (row) row.remove();
+            refreshEditOptionLabels(questionId);
+        }
+
+        function removeLastEditOptionRow(questionId) {
+            const container = document.getElementById(`edit-options-container-${questionId}`);
+            if (!container) return;
+            const currentRows = container.querySelectorAll('.edit-option-row');
+            if (currentRows.length <= MIN_OPTIONS_PER_QUESTION) {
+                return showToast(`Minimal harus ada ${MIN_OPTIONS_PER_QUESTION} opsi jawaban.`, 'warning');
+            }
+            currentRows[currentRows.length - 1].remove();
+            refreshEditOptionLabels(questionId);
+        }
+
+        function refreshEditOptionLabels(questionId, preferredCorrectIdx = null) {
+            const container = document.getElementById(`edit-options-container-${questionId}`);
+            const selectEl = document.getElementById(`edit-q-correct-${questionId}`);
+            const countBadge = document.getElementById(`edit-opt-count-${questionId}`);
+            if (!container || !selectEl) return;
+
+            const prevSelected = preferredCorrectIdx !== null
+                ? preferredCorrectIdx
+                : (parseInt(selectEl.value, 10) || 0);
+
+            const rows = Array.from(container.querySelectorAll('.edit-option-row'));
+            rows.forEach((row, idx) => {
+                const letter = getOptionLetter(idx);
+                const badge = row.querySelector('.edit-opt-badge');
+                const input = row.querySelector('.edit-opt-input');
+                const removeBtn = row.querySelector('.edit-opt-remove');
+
+                if (badge) badge.textContent = letter;
+                if (input) input.placeholder = `Opsi ${letter}`;
+                if (removeBtn) {
+                    removeBtn.disabled = rows.length <= MIN_OPTIONS_PER_QUESTION;
+                    removeBtn.classList.toggle('opacity-40', rows.length <= MIN_OPTIONS_PER_QUESTION);
+                    removeBtn.classList.toggle('cursor-not-allowed', rows.length <= MIN_OPTIONS_PER_QUESTION);
+                }
+            });
+
+            if (countBadge) countBadge.textContent = rows.length;
+
+            const clampedIdx = Math.min(Math.max(0, prevSelected), Math.max(0, rows.length - 1));
+            selectEl.innerHTML = rows.map((_, idx) =>
+                `<option value="${idx}" ${idx === clampedIdx ? 'selected' : ''}>Opsi ${getOptionLetter(idx)}</option>`
+            ).join('');
         }
 
         function startEditQuestion(questionId) {
@@ -1915,12 +2116,21 @@ function jsonResponse(obj) {
             if (!question) return;
 
             const newQText = document.getElementById(`edit-q-text-${questionId}`).value.trim();
-            const newOpts = [0, 1, 2, 3].map(i => document.getElementById(`edit-q-opt-${i}-${questionId}`).value.trim());
-            const newCorrect = parseInt(document.getElementById(`edit-q-correct-${questionId}`).value, 10) || 0;
-            const urlFieldVal = document.getElementById(`edit-q-img-url-${questionId}`).value.trim();
-            const hiddenImgVal = document.getElementById(`edit-q-img-data-${questionId}`).value.trim();
+            const optInputs = document.querySelectorAll(`#edit-options-container-${questionId} .edit-opt-input`);
+            const newOpts = Array.from(optInputs).map(inp => inp.value.trim());
 
             if (!newQText) return showToast('Teks pertanyaan tidak boleh kosong.', 'warning');
+            if (newOpts.length < MIN_OPTIONS_PER_QUESTION) {
+                return showToast(`Minimal harus ada ${MIN_OPTIONS_PER_QUESTION} opsi jawaban.`, 'warning');
+            }
+            if (newOpts.some(o => !o)) {
+                return showToast('Semua kolom opsi jawaban yang aktif wajib diisi.', 'warning');
+            }
+
+            const rawCorrect = parseInt(document.getElementById(`edit-q-correct-${questionId}`).value, 10) || 0;
+            const newCorrect = Math.min(Math.max(0, rawCorrect), newOpts.length - 1);
+            const urlFieldVal = document.getElementById(`edit-q-img-url-${questionId}`).value.trim();
+            const hiddenImgVal = document.getElementById(`edit-q-img-data-${questionId}`).value.trim();
 
             question.question = newQText;
             question.options = newOpts;
@@ -1931,12 +2141,11 @@ function jsonResponse(obj) {
             saveLocalState();
             renderAdminQuestions();
             renderStudentQuizGrid();
-            showToast('Perubahan soal & gambar berhasil disimpan!', 'success');
+            showToast(`Perubahan soal (${newOpts.length} opsi) & gambar berhasil disimpan!`, 'success');
             syncAllToGoogleSheets(true);
         }
 
         function promptDriveImageLink(quizId, questionId) {
-            // Buka mode edit soal langsung dengan fokus pada kolom input Link Google Drive
             editingQuestionId = questionId;
             renderAdminQuestions();
             setTimeout(() => {
@@ -1957,8 +2166,7 @@ function jsonResponse(obj) {
             question.correctIndex = newCorrectIdx;
             saveLocalState();
             renderAdminQuestions();
-            const letters = ['A', 'B', 'C', 'D'];
-            showToast(`Kunci jawaban diubah menjadi ${letters[newCorrectIdx]}.`, 'success');
+            showToast(`Kunci jawaban diubah menjadi ${getOptionLetter(newCorrectIdx)}.`, 'success');
             syncAllToGoogleSheets(true);
         }
 
@@ -2025,13 +2233,19 @@ function jsonResponse(obj) {
             if (!quiz) return showToast('Pilih paket quiz terlebih dahulu!', 'warning');
 
             const question = document.getElementById('manual-q-text').value.trim();
-            const options = [
-                document.getElementById('manual-opt-a').value.trim(),
-                document.getElementById('manual-opt-b').value.trim(),
-                document.getElementById('manual-opt-c').value.trim(),
-                document.getElementById('manual-opt-d').value.trim()
-            ];
-            const correctIndex = parseInt(document.getElementById('manual-correct').value, 10) || 0;
+            const optInputs = document.querySelectorAll('#manual-options-container .manual-opt-input');
+            const options = Array.from(optInputs).map(inp => inp.value.trim());
+
+            if (!question) return showToast('Teks pertanyaan wajib diisi!', 'warning');
+            if (options.length < MIN_OPTIONS_PER_QUESTION) {
+                return showToast(`Minimal harus ada ${MIN_OPTIONS_PER_QUESTION} opsi jawaban.`, 'warning');
+            }
+            if (options.some(o => !o)) {
+                return showToast('Semua kolom opsi jawaban yang aktif wajib diisi.', 'warning');
+            }
+
+            const rawCorrect = parseInt(document.getElementById('manual-correct').value, 10) || 0;
+            const correctIndex = Math.min(Math.max(0, rawCorrect), options.length - 1);
             const imgInput = document.getElementById('manual-q-image');
             const imgUrlInput = document.getElementById('manual-q-image-url');
             let imageData = '';
@@ -2055,10 +2269,11 @@ function jsonResponse(obj) {
 
             saveLocalState();
             e.target.reset();
+            initManualOptionsForm(options.length);
             populateTargetQuizDropdown();
             renderAdminQuizList();
             renderStudentQuizGrid();
-            showToast('Soal pilihan ganda berhasil ditambahkan!', 'success');
+            showToast(`Soal pilihan ganda (${options.length} opsi) berhasil ditambahkan!`, 'success');
             syncAllToGoogleSheets(true);
         }
 
@@ -2084,7 +2299,6 @@ function jsonResponse(obj) {
             const btn = document.getElementById('btn-delete-all-questions');
             const total = quiz.questions.length;
 
-            // Gunakan konfirmasi 2-klik aman (bebas dari dialog confirm() browser yang diblokir iframe)
             if (btn && btn.dataset.confirm !== 'true') {
                 btn.dataset.confirm = 'true';
                 btn.className = 'text-xs bg-rose-600 hover:bg-rose-700 text-white border border-rose-700 font-bold px-3 py-2 rounded-lg flex items-center gap-1.5 shadow-sm transition-all animate-pulse';
@@ -2095,7 +2309,7 @@ function jsonResponse(obj) {
                 deleteAllConfirmTimer = setTimeout(() => {
                     if (btn) {
                         btn.dataset.confirm = 'false';
-                        btn.className = 'text-xs bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 transition-all';
+                        btn.className = 'text-xs bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all';
                         btn.innerHTML = `<i class="fa-solid fa-trash-can"></i> <span>Hapus All</span>`;
                     }
                 }, 4000);
@@ -2105,7 +2319,7 @@ function jsonResponse(obj) {
             clearTimeout(deleteAllConfirmTimer);
             if (btn) {
                 btn.dataset.confirm = 'false';
-                btn.className = 'text-xs bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 transition-all';
+                btn.className = 'text-xs bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all';
                 btn.innerHTML = `<i class="fa-solid fa-trash-can"></i> <span>Hapus All</span>`;
             }
 
@@ -2118,24 +2332,99 @@ function jsonResponse(obj) {
             syncAllToGoogleSheets(true);
         }
 
+        // --- 5. EKSTRAKTOR PDF & GEMINI AI ---
         let selectedPdfFile = null;
-        function handlePdfFileSelect(e) {
+        let selectedPdfTotalPages = 0;
+
+        async function handlePdfFileSelect(e) {
             const file = e.target.files[0];
             if (!file) return;
             if (file.type !== 'application/pdf') {
                 return showToast('Harap pilih file berformat PDF.', 'error');
             }
             selectedPdfFile = file;
+            selectedPdfTotalPages = 0;
             document.getElementById('pdf-file-label').textContent = file.name;
             const regenBtn = document.getElementById('btn-regenerate-pdf');
             if (regenBtn) regenBtn.classList.add('hidden');
+
+            const badge = document.getElementById('pdf-total-pages-badge');
+            const rangeInput = document.getElementById('pdf-page-range');
+            if (badge) {
+                badge.textContent = 'Membaca jumlah halaman...';
+                badge.classList.remove('hidden');
+            }
+
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                selectedPdfTotalPages = pdf.numPages;
+                if (badge) {
+                    badge.textContent = `Total: ${pdf.numPages} halaman`;
+                    badge.classList.remove('hidden');
+                }
+                if (rangeInput) {
+                    rangeInput.placeholder = `Semua (1-${pdf.numPages}), cth: 1-${Math.min(5, pdf.numPages)} atau 1, 3`;
+                }
+            } catch (err) {
+                console.warn('Gagal membaca jumlah halaman PDF:', err);
+                if (badge) badge.classList.add('hidden');
+            }
         }
 
-        // Ekstraksi PDF Cerdas: Mendukung Layout 1-Kolom & 2-Kolom + Deteksi Pangkat/Subskrip Koordinat Y
-        async function extractStructuredLinesFromPDF(file) {
+        // Parser rentang halaman PDF (contoh: "1-5", "2, 4, 6-8", atau kosong = semua halaman)
+        function parsePdfPageSelection(rangeStr, totalPages) {
+            const allPages = Array.from({ length: totalPages }, (_, i) => i + 1);
+            const cleaned = String(rangeStr || '').trim();
+            if (!cleaned) return allPages;
+
+            const pageSet = new Set();
+            const parts = cleaned.split(',');
+
+            for (const rawPart of parts) {
+                const part = rawPart.trim();
+                if (!part) continue;
+
+                const rangeMatch = part.match(/^(\d+)\s*-\s*(\d+)$/);
+                if (rangeMatch) {
+                    const start = parseInt(rangeMatch[1], 10);
+                    const end = parseInt(rangeMatch[2], 10);
+                    if (start < 1 || end < 1 || start > end || start > totalPages) {
+                        throw new Error(`Rentang halaman "${part}" tidak valid. PDF ini memiliki ${totalPages} halaman.`);
+                    }
+                    const clampedEnd = Math.min(end, totalPages);
+                    for (let p = start; p <= clampedEnd; p++) {
+                        pageSet.add(p);
+                    }
+                    continue;
+                }
+
+                if (/^\d+$/.test(part)) {
+                    const singlePage = parseInt(part, 10);
+                    if (singlePage < 1 || singlePage > totalPages) {
+                        throw new Error(`Halaman ${singlePage} tidak ditemukan. PDF ini hanya memiliki ${totalPages} halaman.`);
+                    }
+                    pageSet.add(singlePage);
+                    continue;
+                }
+
+                throw new Error(`Format halaman "${part}" tidak valid. Gunakan angka, koma, atau tanda hubung (contoh: 1-5 atau 1, 3, 6-8).`);
+            }
+
+            const sortedPages = Array.from(pageSet).sort((a, b) => a - b);
+            if (sortedPages.length === 0) {
+                throw new Error('Tidak ada halaman valid yang dipilih.');
+            }
+            return sortedPages;
+        }
+
+        async function extractStructuredLinesFromPDF(file, selectedPages = null) {
             const arrayBuffer = await file.arrayBuffer();
             const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
             const allLines = [];
+            const targetPages = Array.isArray(selectedPages) && selectedPages.length > 0
+                ? selectedPages.filter(p => p >= 1 && p <= pdf.numPages)
+                : Array.from({ length: pdf.numPages }, (_, i) => i + 1);
 
             const extractLinesFromItems = (items) => {
                 if (!items || items.length === 0) return [];
@@ -2148,7 +2437,6 @@ function jsonResponse(obj) {
                     const x = item.transform[4];
                     const h = Math.abs(item.transform[3]) || Math.abs(item.transform[0]) || 10;
 
-                    // Toleransi Y diperlebar sedikit (6.5px) agar pangkat/subskrip dalam 1 baris rumus tetap menyatu
                     let foundLine = lineMap.find(l => Math.abs(l.baseY - y) <= 6.5);
                     if (!foundLine) {
                         foundLine = { baseY: y, baseH: h, items: [] };
@@ -2157,12 +2445,10 @@ function jsonResponse(obj) {
                     foundLine.items.push({ x, y, h, str });
                 });
 
-                // Urutkan baris dari atas ke bawah (Y terbesar ke terkecil)
                 lineMap.sort((a, b) => b.baseY - a.baseY);
 
                 return lineMap.map(line => {
                     line.items.sort((a, b) => a.x - b.x);
-                    // Hitung Y median baris sebagai baseline normal
                     const sortedYs = line.items.map(it => it.y).sort((a, b) => a - b);
                     const medianY = sortedYs[Math.floor(sortedYs.length / 2)];
                     const maxH = Math.max(...line.items.map(it => it.h));
@@ -2174,7 +2460,6 @@ function jsonResponse(obj) {
                         let token = it.str.trim();
                         if (!token) return;
 
-                        // Deteksi pangkat (superscript) berdasarkan posisi Y lebih tinggi & ukuran font lebih kecil
                         const yDiff = it.y - medianY;
                         const isSmaller = it.h < maxH * 0.85;
                         if (isSmaller && yDiff >= 2.2 && /^[0-9a-zA-Z+\-n]+$/.test(token) && lineText && !lineText.endsWith(' ')) {
@@ -2197,14 +2482,13 @@ function jsonResponse(obj) {
                 }).filter(Boolean);
             };
 
-            for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+            for (const pageNum of targetPages) {
                 const page = await pdf.getPage(pageNum);
                 const viewport = page.getViewport({ scale: 1.0 });
                 const midX = viewport.width * 0.48;
                 const textContent = await page.getTextContent();
                 const validItems = textContent.items.filter(it => it.str && it.str.trim());
 
-                // Deteksi apakah halaman menggunakan tata letak 2 kolom (banyak item dimulai di kanan midX)
                 const leftStarts = validItems.filter(it => it.transform[4] < midX - 15 && it.transform[0] * it.str.length < midX);
                 const rightStarts = validItems.filter(it => it.transform[4] >= midX + 5);
                 const isTwoColumn = leftStarts.length >= 8 && rightStarts.length >= 8;
@@ -2222,12 +2506,10 @@ function jsonResponse(obj) {
             return allLines;
         }
 
-        // Pemindai Cerdas Kunci Jawaban (Mendeteksi daftar kunci di akhir PDF maupun per soal)
         function extractAnswerKeyMapFromLines(lines) {
-            const keyMap = {}; // { nomorSoal: indexJawaban (0..3) }
-            const letterToIdx = { 'A': 0, 'B': 1, 'C': 2, 'D': 3 };
+            const keyMap = {};
+            const letterToIdx = { 'A': 0, 'B': 1, 'C': 2, 'D': 3, 'E': 4, 'F': 5 };
 
-            // 1. Cari indeks baris dimulainya bagian "KUNCI JAWABAN"
             let keySectionStart = -1;
             for (let i = 0; i < lines.length; i++) {
                 if (/^(?:KUNCI\s+JAWABAN|KUNCI\s+SOAL|JAWABAN\s+PILIHAN\s+GANDA|PEMBAHASAN\s*&\s*KUNCI|KUNCI\s*:)/i.test(lines[i].trim())) {
@@ -2236,10 +2518,9 @@ function jsonResponse(obj) {
                 }
             }
 
-            // Jika ditemukan bagian khusus Kunci Jawaban di dokumen, baca semua pasangan Nomor + Huruf (1. A, 2) B, 3: C, 4 - D, 5 A)
             if (keySectionStart !== -1) {
                 const keyBlockText = lines.slice(keySectionStart).join('\n');
-                const pairRegex = /(?:^|[\s,;|])(\d{1,3})\s*[\.\)\:\-\s]\s*([A-Da-d])(?=$|[\s,;\.\)\]\|\r\n])/g;
+                const pairRegex = /(?:^|[\s,;|])(\d{1,3})\s*[\.\)\:\-\s]\s*([A-Fa-f])(?=$|[\s,;\.\)\]\|\r\n])/g;
                 let match;
                 while ((match = pairRegex.exec(keyBlockText)) !== null) {
                     const qNum = parseInt(match[1], 10);
@@ -2250,10 +2531,9 @@ function jsonResponse(obj) {
                 }
             }
 
-            // 2. Fallback: Pindai seluruh dokumen untuk pola daftar kunci berkelompok
             if (Object.keys(keyMap).length === 0) {
                 lines.forEach(line => {
-                    const matches = [...line.matchAll(/(?:^|\s)(\d{1,3})\s*[\.\)\:\-]\s*([A-Da-d])(?=\s|$|,|;|\.)/g)];
+                    const matches = [...line.matchAll(/(?:^|\s)(\d{1,3})\s*[\.\)\:\-]\s*([A-Fa-f])(?=\s|$|,|;|\.)/g)];
                     if (matches.length >= 2) {
                         matches.forEach(m => {
                             const qNum = parseInt(m[1], 10);
@@ -2269,12 +2549,10 @@ function jsonResponse(obj) {
             return { keyMap, keySectionStart };
         }
 
-        // Parser Utama: Mengubah Baris PDF Soal PG & Kunci Jawaban langsung menjadi Array Soal Quiz
         function parseMCQsFromPdfLines(lines) {
             const { keyMap, keySectionStart } = extractAnswerKeyMapFromLines(lines);
             const questionLines = keySectionStart !== -1 ? lines.slice(0, keySectionStart) : lines;
 
-            // Pra-pemrosesan: Pisahkan baris jika nomor soal baru menempel setelah teks opsi sebelumnya (misal: "D. 120   5. Berapakah...")
             const normalizedLines = [];
             questionLines.forEach(rawLine => {
                 const splitSegments = rawLine.split(/\s{3,}(?=(?:No\.?\s*|Soal\s*)?\d{1,3}\s*[\.\)]\s+)/i);
@@ -2287,13 +2565,17 @@ function jsonResponse(obj) {
             let currentQ = null;
             let currentOptIdx = -1;
             let lastQuestionNum = 0;
-            const letterToIdx = { 'A': 0, 'B': 1, 'C': 2, 'D': 3 };
+            const letterToIdx = { 'A': 0, 'B': 1, 'C': 2, 'D': 3, 'E': 4, 'F': 5 };
 
             const finalizeCurrentQuestion = () => {
                 if (!currentQ) return;
-                const filledOpts = currentQ.options.filter(o => o && o.trim().length > 0);
-                // Terima soal yang memiliki pertanyaan valid dan minimal 2 opsi terisi
-                if (currentQ.question.trim().length >= 2 && filledOpts.length >= 2) {
+                // Pangkas opsi kosong di akhir array namun pertahankan minimal 2 opsi
+                let trimmedOpts = currentQ.options.slice();
+                while (trimmedOpts.length > MIN_OPTIONS_PER_QUESTION && !trimmedOpts[trimmedOpts.length - 1]?.trim()) {
+                    trimmedOpts.pop();
+                }
+                const filledOpts = trimmedOpts.filter(o => o && o.trim().length > 0);
+                if (currentQ.question.trim().length >= 2 && filledOpts.length >= MIN_OPTIONS_PER_QUESTION) {
                     let finalCorrect = 0;
                     if (currentQ.inlineKey !== null) {
                         finalCorrect = currentQ.inlineKey;
@@ -2302,15 +2584,11 @@ function jsonResponse(obj) {
                     } else if (currentQ.num !== null && keyMap[currentQ.num] !== undefined) {
                         finalCorrect = keyMap[currentQ.num];
                     }
+                    finalCorrect = Math.min(Math.max(0, finalCorrect), trimmedOpts.length - 1);
 
                     questions.push({
                         question: convertPdfTextToCleanLatex(currentQ.question.trim()),
-                        options: [
-                            convertPdfTextToCleanLatex((currentQ.options[0] || '-').trim()),
-                            convertPdfTextToCleanLatex((currentQ.options[1] || '-').trim()),
-                            convertPdfTextToCleanLatex((currentQ.options[2] || '-').trim()),
-                            convertPdfTextToCleanLatex((currentQ.options[3] || '-').trim())
-                        ],
+                        options: trimmedOpts.map(opt => convertPdfTextToCleanLatex((opt || '-').trim())),
                         correctIndex: finalCorrect,
                         questionNumber: currentQ.num || (questions.length + 1),
                         hasDetectedKey: (currentQ.inlineKey !== null || currentQ.starKey !== null || (currentQ.num !== null && keyMap[currentQ.num] !== undefined))
@@ -2324,24 +2602,19 @@ function jsonResponse(obj) {
             for (let i = 0; i < normalizedLines.length; i++) {
                 let line = normalizedLines[i].trim();
                 if (!line) continue;
-
-                // Abaikan header/footer halaman umum
                 if (/^(?:Halaman|Page)\s+\d+/i.test(line)) continue;
 
-                // Cek keterangan Kunci Jawaban tepat di bawah soal (misal: "Jawaban: B" atau "Kunci: C")
-                const inlineKeyMatch = line.match(/^(?:Kunci\s*Jawaban|Kunci|Jawaban\s*Benar|Jawaban)\s*[:=\-]\s*([A-Da-d])\b/i);
+                const inlineKeyMatch = line.match(/^(?:Kunci\s*Jawaban|Kunci|Jawaban\s*Benar|Jawaban)\s*[:=\-]\s*([A-Fa-f])\b/i);
                 if (inlineKeyMatch && currentQ) {
                     currentQ.inlineKey = letterToIdx[inlineKeyMatch[1].toUpperCase()];
                     continue;
                 }
 
-                // Cek nomor soal baru: mendukung "1. ...", "01. ...", "1) ...", "1 . ...", "No. 1 ..."
                 const qStartMatch = line.match(/^(?:No\.?\s*|Soal\s*)?0*(\d{1,3})\s*[\.\)]\s*(.+)$/i);
                 if (qStartMatch) {
                     const qNum = parseInt(qStartMatch[1], 10);
                     const restText = qStartMatch[2].trim();
 
-                    // Validasi agar angka di dalam kalimat/opsi tidak salah dianggap sebagai nomor soal baru
                     const currentHasOpts = currentQ && currentQ.options.some(o => o && o.trim().length > 0);
                     const isSequential = (lastQuestionNum === 0 && qNum === 1) || (qNum === lastQuestionNum + 1) || (qNum > lastQuestionNum && qNum <= lastQuestionNum + 3);
                     const isValidNewQ = (!currentQ && qNum >= 1 && qNum <= 200) || (currentHasOpts && isSequential) || (isSequential && restText.length >= 4);
@@ -2351,7 +2624,7 @@ function jsonResponse(obj) {
                         currentQ = {
                             num: qNum,
                             question: restText,
-                            options: ['', '', '', ''],
+                            options: [],
                             inlineKey: null,
                             starKey: null
                         };
@@ -2362,8 +2635,7 @@ function jsonResponse(obj) {
 
                 if (!currentQ) continue;
 
-                // Cek apakah dalam 1 baris terdapat beberapa opsi sekaligus (misal: "A. 10   B. 20   C. 30   D. 40" atau "A. x=1 B. x=2")
-                const multiOptMatches = [...line.matchAll(/(?:^|\s{2,}|\s(?=[A-Da-d][\.\)]\s))(?:\(?([A-Da-d])[\.\)])\s*([^\n]+?)(?=(?:\s{2,}\(?[A-Da-d][\.\)]|\s\(?[A-Da-d][\.\)]\s)|$)/g)];
+                const multiOptMatches = [...line.matchAll(/(?:^|\s{2,}|\s(?=[A-Fa-f][\.\)]\s))(?:\(?([A-Fa-f])[\.\)])\s*([^\n]+?)(?=(?:\s{2,}\(?[A-Fa-f][\.\)]|\s\(?[A-Fa-f][\.\)]\s)|$)/g)];
                 if (multiOptMatches.length >= 2) {
                     multiOptMatches.forEach(m => {
                         const optIdx = letterToIdx[m[1].toUpperCase()];
@@ -2372,14 +2644,14 @@ function jsonResponse(obj) {
                             currentQ.starKey = optIdx;
                             optText = optText.replace(/^\*+|\*+$/g, '').replace(/\(benar\)/gi, '').trim();
                         }
+                        while (currentQ.options.length <= optIdx) currentQ.options.push('');
                         currentQ.options[optIdx] = optText;
                         currentOptIdx = optIdx;
                     });
                     continue;
                 }
 
-                // Cek apakah baris diawali satu opsi pilihan ganda: "A. ...", "a) ...", "(A) ...", "A . ..."
-                const singleOptMatch = line.match(/^(?:\(?([A-Da-d])\s*[\.\)])\s*(.+)$/);
+                const singleOptMatch = line.match(/^(?:\(?([A-Fa-f])\s*[\.\)])\s*(.+)$/);
                 if (singleOptMatch) {
                     const optLetter = singleOptMatch[1].toUpperCase();
                     const optIdx = letterToIdx[optLetter];
@@ -2390,12 +2662,12 @@ function jsonResponse(obj) {
                         optText = optText.replace(/^\*+|\*+$/g, '').replace(/\(benar\)/gi, '').trim();
                     }
 
+                    while (currentQ.options.length <= optIdx) currentQ.options.push('');
                     currentQ.options[optIdx] = optText;
                     currentOptIdx = optIdx;
                     continue;
                 }
 
-                // Lanjutan teks dari pertanyaan atau opsi sebelumnya
                 if (currentOptIdx === -1) {
                     currentQ.question += '\n' + line;
                 } else {
@@ -2412,12 +2684,14 @@ function jsonResponse(obj) {
             return { questions, totalKeysFound: Object.keys(keyMap).length };
         }
 
-        // Mengekstrak Gambar/Grafik/Diagram per Nomor Soal langsung dari Halaman PDF
-        async function extractQuestionImagesFromPDF(file) {
+        async function extractQuestionImagesFromPDF(file, selectedPages = null) {
             const imageByQNum = new Map();
             try {
                 const arrayBuffer = await file.arrayBuffer();
                 const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                const targetPages = Array.isArray(selectedPages) && selectedPages.length > 0
+                    ? selectedPages.filter(p => p >= 1 && p <= pdf.numPages)
+                    : Array.from({ length: pdf.numPages }, (_, i) => i + 1);
                 const OPS = pdfjsLib.OPS || {};
                 const imageOpCodes = new Set([
                     OPS.paintImageXObject,
@@ -2427,14 +2701,13 @@ function jsonResponse(obj) {
                     OPS.paintFormXObjectBegin
                 ].filter(v => typeof v === 'number'));
 
-                for (let p = 1; p <= pdf.numPages; p++) {
+                for (const p of targetPages) {
                     const page = await pdf.getPage(p);
                     const viewport = page.getViewport({ scale: 1.0 });
                     const midX = viewport.width * 0.48;
                     const tc = await page.getTextContent();
                     const validItems = tc.items.filter(it => it.str && it.str.trim());
 
-                    // Cek keberadaan objek gambar atau vektor grafik pada halaman ini
                     let hasRasterImage = false;
                     let vectorDrawCount = 0;
                     try {
@@ -2448,7 +2721,6 @@ function jsonResponse(obj) {
                         hasRasterImage = true;
                     }
 
-                    // Jika halaman tidak punya gambar maupun ilustrasi vektor, lewati rendering canvas
                     if (!hasRasterImage && vectorDrawCount < 18) continue;
 
                     const leftItems = validItems.filter(it => it.transform[4] < midX + 5);
@@ -2467,7 +2739,6 @@ function jsonResponse(obj) {
                     const pageQuestionBoxes = [];
 
                     columns.forEach(col => {
-                        // Kelompokkan item menjadi baris berdasarkan koordinat Y
                         const lineMap = [];
                         col.items.forEach(it => {
                             const y = it.transform[5];
@@ -2494,7 +2765,6 @@ function jsonResponse(obj) {
                         for (let idx = 0; idx < qAnchors.length; idx++) {
                             const curr = qAnchors[idx];
                             const next = qAnchors[idx + 1];
-                            // Cari baris terakhir dalam kolom yang berada di atas soal berikutnya
                             const linesInRange = lineMap.filter(l => l.y <= curr.topY && (!next || l.y > next.topY + 4));
                             const lowestTextY = linesInRange.length > 0
                                 ? Math.min(...linesInRange.map(l => l.y))
@@ -2504,7 +2774,6 @@ function jsonResponse(obj) {
                                 ? Math.max(next.topY + 2, lowestTextY - 12)
                                 : Math.max(36, lowestTextY - 18);
 
-                            // Deteksi apakah ada celah vertikal lebar di dalam area soal (indikasi gambar/diagram berada di antara teks soal & opsi)
                             let hasVerticalGap = false;
                             for (let k = 0; k < linesInRange.length - 1; k++) {
                                 if ((linesInRange[k].y - linesInRange[k + 1].y) >= 34) {
@@ -2529,7 +2798,6 @@ function jsonResponse(obj) {
 
                     if (pageQuestionBoxes.length === 0) continue;
 
-                    // Render halaman ke canvas dengan skala 1.5x untuk melakukan cropping presisi
                     const scale = 1.5;
                     const renderViewport = page.getViewport({ scale });
                     const pageCanvas = document.createElement('canvas');
@@ -2544,13 +2812,11 @@ function jsonResponse(obj) {
                     pageQuestionBoxes.forEach(box => {
                         const sx = Math.max(0, Math.round(box.xMin * scale));
                         const sw = Math.min(pageCanvas.width - sx, Math.round((box.xMax - box.xMin) * scale));
-                        // Koordinat Y PDF dihitung dari bawah ke atas, sedangkan Canvas dari atas ke bawah
                         const sy = Math.max(0, Math.round((viewport.height - box.topY) * scale));
                         const sh = Math.min(pageCanvas.height - sy, Math.round((box.topY - box.bottomY) * scale));
 
                         if (sw <= 40 || sh <= 40) return;
 
-                        // Periksa piksel non-putih di dalam potongan untuk memastikan ada gambar/grafik nyata
                         const imgData = ctx.getImageData(sx, sy, sw, sh).data;
                         let coloredOrDarkRuns = 0;
                         let totalNonWhite = 0;
@@ -2562,7 +2828,6 @@ function jsonResponse(obj) {
                                 if (r < 238 || g < 238 || b < 238) {
                                     totalNonWhite++;
                                     rowInk++;
-                                    // Deteksi piksel berwarna (bukan sekadar teks hitam-putih)
                                     if (Math.abs(r - g) > 18 || Math.abs(g - b) > 18) {
                                         coloredOrDarkRuns += 3;
                                     }
@@ -2592,7 +2857,6 @@ function jsonResponse(obj) {
             return imageByQNum;
         }
 
-        // Helper konversi file PDF ke Base64 untuk dikirim langsung ke Gemini API
         function fileToBase64(file) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
@@ -2606,11 +2870,176 @@ function jsonResponse(obj) {
             });
         }
 
-        // Helper pemanggil Gemini API dengan Exponential Backoff & maxOutputTokens tinggi
-        async function callGeminiExtractChunk(apiUrl, payload) {
+        // Parser JSON tahan-error: menyelamatkan seluruh soal yang sudah lengkap meski output Gemini terpotong (MAX_TOKENS)
+        function safeParseGeminiQuizJson(rawText) {
+            if (!rawText) return { items: [], repaired: false };
+            let cleaned = String(rawText).trim();
+
+            // Hapus pembungkus markdown ```json ... ``` jika ada
+            cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+
+            // Percobaan 1: Parse langsung
+            try {
+                const parsed = JSON.parse(cleaned);
+                if (Array.isArray(parsed)) return { items: parsed, repaired: false };
+                if (parsed && Array.isArray(parsed.questions)) return { items: parsed.questions, repaired: false };
+            } catch (e) {}
+
+            // Percobaan 2: Ekstrak setiap objek {...} yang utuh di dalam array JSON yang terpotong
+            const salvaged = [];
+            let depth = 0;
+            let inString = false;
+            let escaped = false;
+            let objStart = -1;
+
+            for (let i = 0; i < cleaned.length; i++) {
+                const ch = cleaned[i];
+                if (escaped) {
+                    escaped = false;
+                    continue;
+                }
+                if (ch === '\\' && inString) {
+                    escaped = true;
+                    continue;
+                }
+                if (ch === '"') {
+                    inString = !inString;
+                    continue;
+                }
+                if (inString) continue;
+
+                if (ch === '{') {
+                    if (depth === 0) objStart = i;
+                    depth++;
+                } else if (ch === '}') {
+                    depth--;
+                    if (depth === 0 && objStart !== -1) {
+                        const candidateStr = cleaned.slice(objStart, i + 1);
+                        try {
+                            const obj = JSON.parse(candidateStr);
+                            if (obj && typeof obj === 'object' && obj.question) {
+                                salvaged.push(obj);
+                            }
+                        } catch (objErr) {}
+                        objStart = -1;
+                    }
+                }
+            }
+
+            if (salvaged.length > 0) {
+                return { items: salvaged, repaired: true };
+            }
+
+            throw new Error('Format JSON dari Gemini AI tidak dapat dibaca.');
+        }
+
+        // Pembagi batch adaptif berdasarkan ukuran teks & batas nomor soal (lebih cepat & anti-terpotong untuk 35-50+ soal)
+        function buildSmartGeminiBatches(pageEntries, deepScan = false) {
+            const maxCharsPerBatch = deepScan ? 3000 : 5800;
+            const maxQuestionsPerBatch = deepScan ? 6 : 10;
+            const batches = [];
+
+            // Pecah teks halaman yang terlalu padat pada batas nomor soal (misal 1 halaman berisi 15 soal 2-kolom)
+            const atomicUnits = [];
+            pageEntries.forEach(entry => {
+                const raw = entry.text || '';
+                if (raw.length <= maxCharsPerBatch) {
+                    atomicUnits.push(entry);
+                    return;
+                }
+                const lines = raw.split('\n');
+                let buf = [];
+                let bufLen = 0;
+                let qInBuf = 0;
+                lines.forEach(line => {
+                    const isNewQ = /^(?:No\.?\s*|Soal\s*)?0*\d{1,3}\s*[\.\)]\s+/i.test(line.trim());
+                    if (isNewQ && buf.length > 0 && (bufLen >= maxCharsPerBatch * 0.75 || qInBuf >= maxQuestionsPerBatch)) {
+                        atomicUnits.push({
+                            pageLabel: entry.pageLabel,
+                            text: `--- HALAMAN ${entry.pageNum} ---\n${buf.join('\n')}`
+                        });
+                        buf = [];
+                        bufLen = 0;
+                        qInBuf = 0;
+                    }
+                    buf.push(line);
+                    bufLen += line.length + 1;
+                    if (isNewQ) qInBuf++;
+                });
+                if (buf.length > 0) {
+                    atomicUnits.push({
+                        pageLabel: entry.pageLabel,
+                        text: `--- HALAMAN ${entry.pageNum} ---\n${buf.join('\n')}`
+                    });
+                }
+            });
+
+            // Gabungkan unit-unit kecil agar jumlah panggilan API minimal (hemat kuota RPM gratis & jauh lebih cepat)
+            let currentText = '';
+            let currentQEst = 0;
+            let currentPages = [];
+
+            const flushBatch = () => {
+                if (!currentText.trim()) return;
+                batches.push({
+                    label: currentPages.length > 1
+                        ? `Hal. ${currentPages[0]}–${currentPages[currentPages.length - 1]}`
+                        : `Hal. ${currentPages[0] || '?'}`,
+                    text: currentText.trim()
+                });
+                currentText = '';
+                currentQEst = 0;
+                currentPages = [];
+            };
+
+            atomicUnits.forEach(unit => {
+                const qCountEst = (unit.text.match(/(?:^|\n)\s*(?:No\.?\s*|Soal\s*)?0*\d{1,3}\s*[\.\)]\s+/gi) || []).length;
+                const wouldExceedChars = currentText.length > 0 && (currentText.length + unit.text.length > maxCharsPerBatch);
+                const wouldExceedQs = currentText.length > 0 && (currentQEst + qCountEst > maxQuestionsPerBatch);
+
+                if (wouldExceedChars || wouldExceedQs) {
+                    flushBatch();
+                }
+
+                currentText += (currentText ? '\n\n' : '') + unit.text;
+                currentQEst += qCountEst;
+                if (unit.pageLabel && !currentPages.includes(unit.pageLabel)) {
+                    currentPages.push(unit.pageLabel);
+                }
+            });
+            flushBatch();
+
+            return batches;
+        }
+
+        // Render halaman PDF hasil scan menjadi gambar JPEG terkompresi agar Gemini Vision bisa mengekstrak per batch tanpa error
+        async function renderPdfPagesToJpegParts(pdf, pageNums) {
+            const parts = [];
+            for (const p of pageNums) {
+                const page = await pdf.getPage(p);
+                const viewport = page.getViewport({ scale: 1.35 });
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.round(viewport.width);
+                canvas.height = Math.round(viewport.height);
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                await page.render({ canvasContext: ctx, viewport }).promise;
+                const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+                const base64 = dataUrl.split(',')[1] || '';
+                if (base64) {
+                    parts.push({ inlineData: { mimeType: 'image/jpeg', data: base64 } });
+                }
+            }
+            return parts;
+        }
+
+        // Pemanggil Gemini API Cerdas dengan penanganan otomatis limit kuota gratis (HTTP 429) & perbaikan JSON terpotong
+        async function callGeminiExtractChunk(apiUrl, payload, onProgress = null) {
             let lastError = null;
-            const delays = [1000, 2000, 4000];
-            for (let attempt = 0; attempt <= delays.length; attempt++) {
+            const retryDelays = [2000, 4500, 9000, 15000];
+
+            for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
                 try {
                     const response = await fetch(apiUrl, {
                         method: 'POST',
@@ -2621,31 +3050,57 @@ function jsonResponse(obj) {
                     if (!response.ok) {
                         const errBody = await response.text();
                         if (response.status === 400 || response.status === 403) {
-                            throw new Error('API Key Gemini tidak valid atau kuota habis. Periksa pengaturan di Tab 4.');
+                            throw new Error('API Key Gemini tidak valid atau akses ditolak. Periksa API Key Anda di Tab 5.');
                         }
-                        throw new Error(`HTTP ${response.status}: ${errBody}`);
+                        if (response.status === 429) {
+                            if (attempt < retryDelays.length) {
+                                const retryAfterHeader = parseInt(response.headers.get('Retry-After') || '0', 10);
+                                const waitMs = retryAfterHeader > 0 ? retryAfterHeader * 1000 : retryDelays[attempt] + 2000;
+                                if (onProgress) {
+                                    onProgress(`Batas kecepatan API Key gratis tercapai (429). Menunggu ${Math.ceil(waitMs / 1000)} detik lalu melanjutkan otomatis...`);
+                                }
+                                await new Promise(r => setTimeout(r, waitMs));
+                                continue;
+                            }
+                            throw new Error('Batas kuota permintaan Gemini API gratis tercapai (429). Tunggu 1 menit lalu coba lagi, atau pilih rentang halaman lebih kecil.');
+                        }
+                        throw new Error(`HTTP ${response.status}: ${errBody.slice(0, 160)}`);
                     }
 
                     const result = await response.json();
-                    const rawJsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    const candidate = result?.candidates?.[0];
+                    const rawJsonText = candidate?.content?.parts?.[0]?.text;
+                    const finishReason = candidate?.finishReason || '';
+
                     if (!rawJsonText) {
                         throw new Error('Respons Gemini AI kosong.');
                     }
 
-                    return JSON.parse(rawJsonText);
+                    const { items, repaired } = safeParseGeminiQuizJson(rawJsonText);
+                    return {
+                        items,
+                        truncated: finishReason === 'MAX_TOKENS' || repaired
+                    };
                 } catch (err) {
                     lastError = err;
-                    if (err.message.includes('API Key Gemini tidak valid') || attempt === delays.length) {
+                    if (
+                        err.message.includes('API Key Gemini tidak valid') ||
+                        err.message.includes('Batas kuota permintaan') ||
+                        attempt === retryDelays.length
+                    ) {
                         throw err;
                     }
-                    await new Promise(r => setTimeout(r, delays[attempt]));
+                    const waitMs = retryDelays[attempt];
+                    if (onProgress) {
+                        onProgress(`Koneksi sibuk, mencoba ulang otomatis dalam ${Math.ceil(waitMs / 1000)} detik...`);
+                    }
+                    await new Promise(r => setTimeout(r, waitMs));
                 }
             }
             throw lastError;
         }
 
-        // Ekstraksi Soal PG + Kunci Jawaban + Auto-LaTeX menggunakan Gemini API (Batch per Halaman agar 100% Soal Terekstrak)
-        async function extractQuizWithGeminiAPI(file, maxLimit, onProgress, deepScan = false) {
+        async function extractQuizWithGeminiAPI(file, maxLimit, onProgress, deepScan = false, selectedPages = null) {
             const apiKey = (appState.geminiApiKey || '').trim();
             const isGitHubOrExternal = window.location.hostname.includes('github.io') || (window.location.protocol === 'https:' && !window.location.hostname.includes('googleusercontent') && !window.location.hostname.includes('google'));
 
@@ -2653,12 +3108,14 @@ function jsonResponse(obj) {
                 throw new Error('NO_API_KEY_EXTERNAL');
             }
 
-            // Ekstrak teks terstruktur per halaman menggunakan PDF.js agar Gemini dapat memproses per batch halaman tanpa terpotong limit token
             const arrayBuffer = await file.arrayBuffer();
             const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-            const pageTexts = [];
+            const targetPages = Array.isArray(selectedPages) && selectedPages.length > 0
+                ? selectedPages.filter(p => p >= 1 && p <= pdf.numPages)
+                : Array.from({ length: pdf.numPages }, (_, i) => i + 1);
+            const pageEntries = [];
 
-            for (let p = 1; p <= pdf.numPages; p++) {
+            for (const p of targetPages) {
                 const page = await pdf.getPage(p);
                 const viewport = page.getViewport({ scale: 1.0 });
                 const midX = viewport.width * 0.48;
@@ -2688,162 +3145,235 @@ function jsonResponse(obj) {
                 const txt = isTwoCol
                     ? `${buildLines(leftItems)}\n${buildLines(rightItems)}`
                     : buildLines(items);
-                pageTexts.push(`--- HALAMAN ${p} ---\n${txt}`);
+                pageEntries.push({
+                    pageNum: p,
+                    pageLabel: String(p),
+                    text: `--- HALAMAN ${p} ---\n${txt}`,
+                    rawLength: txt.trim().length
+                });
             }
 
-            const fullText = pageTexts.join('\n\n');
+            const fullText = pageEntries.map(e => e.text).join('\n\n');
             const { keyMap } = extractAnswerKeyMapFromLines(fullText.split('\n'));
 
-            // Pada mode normal proses 2 halaman per batch; pada mode Regenerate (deepScan) proses 1 halaman per batch agar super teliti
-            const BATCH_SIZE = deepScan ? 1 : 2;
-            const batches = [];
-            for (let i = 0; i < pageTexts.length; i += BATCH_SIZE) {
-                batches.push(pageTexts.slice(i, i + BATCH_SIZE).join('\n\n'));
-            }
+            // Filter halaman yang murni hanya berisi daftar Kunci Jawaban agar tidak membuang panggilan API
+            const questionPageEntries = pageEntries.filter(entry => {
+                const body = entry.text.replace(/^--- HALAMAN \d+ ---\n?/, '').trim();
+                if (body.length < 15) return false;
+                const isPureKeyPage = /^(?:KUNCI\s+JAWABAN|KUNCI\s+SOAL|JAWABAN\s+PILIHAN\s+GANDA)/i.test(body) &&
+                    !/\b[A-E][\.\)]\s+\S{4,}/.test(body);
+                return !isPureKeyPage;
+            });
 
+            const totalExtractableChars = questionPageEntries.reduce((acc, e) => acc + e.rawLength, 0);
             const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-            const allExtractedMap = new Map();
 
-            const systemPrompt = `Anda adalah ahli ekstraksi naskah ujian dan editor LaTeX matematika/sains yang sangat teliti.
-Tugas Anda:
-1. Ekstrak SEMUA soal pilihan ganda yang terdapat pada potongan teks dokumen ujian yang diberikan tanpa melewatkan satu nomor pun! Periksa urutan nomor soal secara cermat (1, 2, 3, ... sampai nomor terakhir).
-2. Sertakan nomor urut asli soal pada field "questionNumber" (integer).
-3. Ekstrak teks pertanyaan dan keempat opsi jawabannya (A, B, C, D) secara lengkap dan akurat.
-4. KONVERSI SEMUA EKSPRESI MATEMATIKA, FISIKA, DAN KIMIA KE FORMAT LATEX STANDAR ($ ... $) YANG RAPI!
-   - Gunakan tanda dollar tunggal $...$ untuk rumus inline, contoh: $\\frac{1}{2}$, $\\sqrt{x^2 + y^2}$, $2x^2 + 5x - 3 = 0$, $\\sin 30^\\circ$, $H_2SO_4$, $10^{-3}$.
-   - Pastikan perintah LaTeX seperti \\frac, \\sqrt, \\times, \\div, \\pi, \\theta, \\alpha, \\beta, \\Delta, \\leq, \\geq, \\neq, ^, _ dibungkus dengan benar di dalam $...$.
-5. DETEKSI KUNCI JAWABAN:
-   - Jika pada teks terdapat keterangan jawaban benar atau daftar kunci jawaban, isi "correctIndex" (0=A, 1=B, 2=C, 3=D) dan set "hasDetectedKey" ke true.
-   - Jika belum tercantum pada potongan halaman ini, tentukan jawaban yang paling benar secara ilmiah dan set "hasDetectedKey" ke false.
-   - JANGAN mengembalikan bagian daftar "Kunci Jawaban" di akhir halaman sebagai soal baru!`;
+            const systemPrompt = `Anda adalah ekstraktor naskah ujian pilihan ganda & editor LaTeX yang sangat cepat, ringkas, dan teliti.
+Aturan wajib:
+1. Ekstrak SEMUA soal pilihan ganda pada teks/gambar tanpa melewatkan satu nomor pun.
+2. Isi "n" dengan nomor urut asli soal (integer), "q" dengan teks pertanyaan lengkap, "o" dengan array semua opsi jawaban (A-D / A-E, tanpa huruf A./B./C. di depan opsi), "c" dengan indeks kunci benar (0=A, 1=B, 2=C, 3=D, 4=E), dan "k" (boolean: true jika kunci jawaban tertulis di dokumen, false jika ditentukan otomatis).
+3. Format semua rumus matematika/fisika/kimia menggunakan LaTeX inline $...$ yang valid (contoh: $\\frac{1}{2}$, $\\sqrt{x^2+1}$, $H_2SO_4$, $10^{-3}$).
+4. JANGAN ubah daftar "Kunci Jawaban" menjadi soal baru. JANGAN sertakan penjelasan tambahan di luar JSON.`;
 
-            for (let bIdx = 0; bIdx < batches.length; bIdx++) {
-                if (onProgress) {
-                    onProgress(`${deepScan ? '[Regenerate Deep-Scan] ' : ''}Gemini AI mengekstrak bagian ${bIdx + 1} dari ${batches.length}...`);
+            const compactResponseSchema = {
+                type: 'ARRAY',
+                items: {
+                    type: 'OBJECT',
+                    properties: {
+                        n: { type: 'INTEGER' },
+                        q: { type: 'STRING' },
+                        o: { type: 'ARRAY', items: { type: 'STRING' } },
+                        c: { type: 'INTEGER' },
+                        k: { type: 'BOOLEAN' }
+                    },
+                    required: ['n', 'q', 'o', 'c', 'k']
                 }
+            };
 
+            const extractedList = [];
+            const seenSignatureSet = new Set();
+
+            const addExtractedItems = (items) => {
+                if (!Array.isArray(items)) return 0;
+                let added = 0;
+                items.forEach(item => {
+                    const rawQ = String(item.q || item.question || '').trim();
+                    if (rawQ.length < 2) return;
+
+                    const qNum = Number(item.n ?? item.questionNumber) || (extractedList.length + 1);
+                    const rawOpts = Array.isArray(item.o || item.options) ? (item.o || item.options).slice(0, MAX_OPTIONS_PER_QUESTION) : [];
+                    while (rawOpts.length < MIN_OPTIONS_PER_QUESTION) rawOpts.push('-');
+
+                    const cleanOpts = rawOpts.map(opt =>
+                        String(opt || '-').trim().replace(/^(?:\(?[A-Ha-h][\.\)]\s*)/, '').trim() || '-'
+                    );
+
+                    // Deduplikasi cerdas berdasarkan nomor + potongan teks pertanyaan (agar soal beda bagian dengan nomor sama tidak saling menimpa)
+                    const sig = `${qNum}::${rawQ.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 48)}`;
+                    if (seenSignatureSet.has(sig)) return;
+                    seenSignatureSet.add(sig);
+
+                    const rawC = item.c ?? item.correctIndex;
+                    let cIdx = (typeof rawC === 'number' && rawC >= 0 && rawC < cleanOpts.length) ? rawC : 0;
+                    let detected = Boolean(item.k ?? item.hasDetectedKey);
+                    if (keyMap[qNum] !== undefined && keyMap[qNum] < cleanOpts.length) {
+                        cIdx = keyMap[qNum];
+                        detected = true;
+                    }
+
+                    extractedList.push({
+                        questionNumber: qNum,
+                        orderIdx: extractedList.length,
+                        question: rawQ,
+                        options: cleanOpts,
+                        correctIndex: cIdx,
+                        hasDetectedKey: detected
+                    });
+                    added++;
+                });
+                return added;
+            };
+
+            // Fungsi pembantu: proses 1 batch teks dengan Auto-Split jika terpotong (MAX_TOKENS) dan fallback lokal jika gagal
+            const processTextBatch = async (batchText, batchLabel, allowSplit = true) => {
                 const payload = {
                     systemInstruction: { parts: [{ text: systemPrompt }] },
                     contents: [{
                         role: 'user',
                         parts: [{
-                            text: `Berikut adalah teks naskah soal (Bagian ${bIdx + 1}/${batches.length}). Ekstrak SELURUH soal pilihan ganda di dalamnya tanpa ada satu pun nomor yang terlewat beserta opsi A-D dalam format LaTeX ($...$):\n\n${batches[bIdx]}`
+                            text: `Ekstrak SELURUH soal pilihan ganda dari naskah berikut (${batchLabel}) ke JSON ringkas dengan rumus LaTeX ($...$):\n\n${batchText}`
                         }]
                     }],
                     generationConfig: {
-                        temperature: deepScan ? 0.15 : 0.1,
+                        temperature: deepScan ? 0.15 : 0.05,
                         maxOutputTokens: 8192,
                         responseMimeType: 'application/json',
-                        responseSchema: {
-                            type: 'ARRAY',
-                            items: {
-                                type: 'OBJECT',
-                                properties: {
-                                    questionNumber: { type: 'INTEGER' },
-                                    question: { type: 'STRING' },
-                                    options: {
-                                        type: 'ARRAY',
-                                        items: { type: 'STRING' }
-                                    },
-                                    correctIndex: { type: 'INTEGER' },
-                                    hasDetectedKey: { type: 'BOOLEAN' }
-                                },
-                                required: ['questionNumber', 'question', 'options', 'correctIndex', 'hasDetectedKey']
-                            }
-                        }
+                        responseSchema: compactResponseSchema
                     }
                 };
 
-                const batchResult = await callGeminiExtractChunk(apiUrl, payload);
-                if (Array.isArray(batchResult)) {
-                    batchResult.forEach(item => {
-                        const qNum = Number(item.questionNumber) || (allExtractedMap.size + 1);
-                        const opts = Array.isArray(item.options) ? item.options.slice(0, 4) : [];
-                        while (opts.length < 4) opts.push('-');
+                try {
+                    const { items, truncated } = await callGeminiExtractChunk(apiUrl, payload, onProgress);
+                    addExtractedItems(items);
 
-                        // Gabungkan kunci jawaban dari halaman akhir PDF jika terdeteksi
-                        let cIdx = (typeof item.correctIndex === 'number' && item.correctIndex >= 0 && item.correctIndex <= 3)
-                            ? item.correctIndex
-                            : 0;
-                        let detected = Boolean(item.hasDetectedKey);
-                        if (keyMap[qNum] !== undefined) {
-                            cIdx = keyMap[qNum];
-                            detected = true;
-                        }
-
-                        if (item.question && item.question.trim().length >= 2) {
-                            allExtractedMap.set(qNum, {
-                                questionNumber: qNum,
-                                question: String(item.question).trim(),
-                                options: opts.map(o => String(o || '-').trim()),
-                                correctIndex: cIdx,
-                                hasDetectedKey: detected
-                            });
-                        }
-                    });
-                }
-
-                // Hentikan lebih awal jika user membatasi jumlah maksimal soal
-                if (maxLimit > 0 && allExtractedMap.size >= maxLimit) {
-                    break;
-                }
-            }
-
-            // Jika PDF berupa gambar/scan (teks PDF.js kosong) atau mode deepScan namun jumlah masih sedikit, kirim langsung file PDF binary ke Gemini
-            if (allExtractedMap.size === 0 || (deepScan && allExtractedMap.size < 5)) {
-                if (onProgress) onProgress('Memindai visual langsung seluruh halaman PDF dengan Gemini AI...');
-                const base64Pdf = await fileToBase64(file);
-                const fallbackPayload = {
-                    systemInstruction: { parts: [{ text: systemPrompt }] },
-                    contents: [{
-                        role: 'user',
-                        parts: [
-                            { text: 'Ekstrak SELURUH soal pilihan ganda dari dokumen PDF ini tanpa ada yang terlewat, cocokkan kunci jawabannya, dan rapikan rumus ke LaTeX ($...$).' },
-                            { inlineData: { mimeType: 'application/pdf', data: base64Pdf } }
-                        ]
-                    }],
-                    generationConfig: {
-                        temperature: 0.1,
-                        maxOutputTokens: 8192,
-                        responseMimeType: 'application/json',
-                        responseSchema: {
-                            type: 'ARRAY',
-                            items: {
-                                type: 'OBJECT',
-                                properties: {
-                                    questionNumber: { type: 'INTEGER' },
-                                    question: { type: 'STRING' },
-                                    options: { type: 'ARRAY', items: { type: 'STRING' } },
-                                    correctIndex: { type: 'INTEGER' },
-                                    hasDetectedKey: { type: 'BOOLEAN' }
-                                },
-                                required: ['questionNumber', 'question', 'options', 'correctIndex', 'hasDetectedKey']
+                    // Jika output terpotong (MAX_TOKENS) pada batch padat, pecah batch jadi 2 paruh agar soal sisanya ikut terekstrak tuntas!
+                    if (truncated && allowSplit && batchText.length > 1400) {
+                        const splitPoint = batchText.indexOf('\n', Math.floor(batchText.length * 0.45));
+                        if (splitPoint > 200 && splitPoint < batchText.length - 200) {
+                            const secondHalf = batchText.slice(splitPoint).trim();
+                            if (onProgress) {
+                                onProgress(`Output ${batchLabel} padat, memindai lanjutan paruh kedua agar tidak ada soal terlewat (${extractedList.length} soal)...`);
                             }
+                            await new Promise(r => setTimeout(r, 900));
+                            await processTextBatch(secondHalf, `${batchLabel} (lanjutan)`, false);
                         }
                     }
-                };
-                const visualResult = await callGeminiExtractChunk(apiUrl, fallbackPayload);
-                if (Array.isArray(visualResult)) {
-                    visualResult.forEach((item, idx) => {
-                        const qNum = Number(item.questionNumber) || (idx + 1);
-                        const opts = Array.isArray(item.options) ? item.options.slice(0, 4) : [];
-                        while (opts.length < 4) opts.push('-');
-                        allExtractedMap.set(qNum, {
-                            questionNumber: qNum,
-                            question: String(item.question || '').trim(),
-                            options: opts.map(o => String(o || '-').trim()),
-                            correctIndex: (typeof item.correctIndex === 'number' && item.correctIndex >= 0 && item.correctIndex <= 3) ? item.correctIndex : 0,
-                            hasDetectedKey: Boolean(item.hasDetectedKey)
-                        });
-                    });
+                } catch (batchErr) {
+                    // Jangan hentikan seluruh ekstraksi jika 1 batch error: coba pecah batch atau pakai parser lokal untuk bagian ini
+                    if (batchErr.message.includes('API Key Gemini tidak valid')) {
+                        throw batchErr;
+                    }
+                    if (allowSplit && batchText.length > 1800 && !batchErr.message.includes('Batas kuota')) {
+                        const mid = batchText.indexOf('\n', Math.floor(batchText.length / 2));
+                        if (mid > 200 && mid < batchText.length - 200) {
+                            if (onProgress) onProgress(`Memecah ${batchLabel} menjadi 2 bagian lebih kecil agar stabil...`);
+                            await new Promise(r => setTimeout(r, 1200));
+                            await processTextBatch(batchText.slice(0, mid).trim(), `${batchLabel} bag. 1`, false);
+                            await new Promise(r => setTimeout(r, 1200));
+                            await processTextBatch(batchText.slice(mid).trim(), `${batchLabel} bag. 2`, false);
+                            return;
+                        }
+                    }
+                    // Fallback lokal untuk batch yang gagal agar soal yang sudah terekstrak tetap utuh
+                    const localFallback = parseMCQsFromPdfLines(batchText.split('\n'));
+                    if (localFallback.questions && localFallback.questions.length > 0) {
+                        addExtractedItems(localFallback.questions);
+                    } else if (extractedList.length === 0) {
+                        throw batchErr;
+                    }
+                }
+            };
+
+            // JALUR 1: PDF Berbasis Teks (Cepat & Hemat Kuota dengan Smart Batching)
+            if (totalExtractableChars >= 120 && questionPageEntries.length > 0) {
+                const smartBatches = buildSmartGeminiBatches(questionPageEntries, deepScan);
+                for (let bIdx = 0; bIdx < smartBatches.length; bIdx++) {
+                    const batch = smartBatches[bIdx];
+                    if (onProgress) {
+                        onProgress(`${deepScan ? '[Deep-Scan] ' : ''}Gemini AI memproses batch ${bIdx + 1}/${smartBatches.length} (${batch.label}) • ${extractedList.length} soal terekstrak...`);
+                    }
+
+                    await processTextBatch(batch.text, batch.label, true);
+
+                    if (maxLimit > 0 && extractedList.length >= maxLimit) {
+                        break;
+                    }
+
+                    // Jeda ringan adaptif untuk API Key gratis agar terhindar dari HTTP 429 saat mengekstrak 35-50+ soal
+                    if (bIdx < smartBatches.length - 1 && smartBatches.length > 2) {
+                        await new Promise(r => setTimeout(r, 1100));
+                    }
                 }
             }
 
-            const sortedQuestions = Array.from(allExtractedMap.values())
-                .sort((a, b) => a.questionNumber - b.questionNumber);
+            // JALUR 2: PDF Hasil Scan / Gambar (Render 2 halaman per batch ke JPEG agar 35+ soal tidak terpotong)
+            if (extractedList.length === 0) {
+                const visionBatchSize = deepScan ? 1 : 2;
+                const visionGroups = [];
+                for (let i = 0; i < targetPages.length; i += visionBatchSize) {
+                    visionGroups.push(targetPages.slice(i, i + visionBatchSize));
+                }
+
+                for (let gIdx = 0; gIdx < visionGroups.length; gIdx++) {
+                    const pageGroup = visionGroups[gIdx];
+                    if (onProgress) {
+                        onProgress(`Memindai PDF scan halaman ${pageGroup.join(', ')} (${gIdx + 1}/${visionGroups.length}) • ${extractedList.length} soal...`);
+                    }
+                    const imageParts = await renderPdfPagesToJpegParts(pdf, pageGroup);
+                    if (imageParts.length === 0) continue;
+
+                    const visionPayload = {
+                        systemInstruction: { parts: [{ text: systemPrompt }] },
+                        contents: [{
+                            role: 'user',
+                            parts: [
+                                { text: `Ekstrak SELURUH soal pilihan ganda dari gambar halaman PDF (${pageGroup.join(', ')}) ini ke JSON ringkas dengan rumus LaTeX ($...$).` },
+                                ...imageParts
+                            ]
+                        }],
+                        generationConfig: {
+                            temperature: 0.1,
+                            maxOutputTokens: 8192,
+                            responseMimeType: 'application/json',
+                            responseSchema: compactResponseSchema
+                        }
+                    };
+
+                    try {
+                        const { items } = await callGeminiExtractChunk(apiUrl, visionPayload, onProgress);
+                        addExtractedItems(items);
+                    } catch (visErr) {
+                        if (visErr.message.includes('API Key Gemini tidak valid') || extractedList.length === 0) {
+                            throw visErr;
+                        }
+                    }
+
+                    if (maxLimit > 0 && extractedList.length >= maxLimit) {
+                        break;
+                    }
+                    if (gIdx < visionGroups.length - 1) {
+                        await new Promise(r => setTimeout(r, 1200));
+                    }
+                }
+            }
+
+            const sortedQuestions = extractedList.sort((a, b) => {
+                if (a.questionNumber !== b.questionNumber) return a.questionNumber - b.questionNumber;
+                return a.orderIdx - b.orderIdx;
+            });
 
             if (sortedQuestions.length === 0) {
-                throw new Error('Gemini AI tidak menemukan soal pilihan ganda di dalam file PDF.');
+                throw new Error('Gemini AI tidak menemukan soal pilihan ganda di halaman PDF yang dipilih.');
             }
 
             return sortedQuestions;
@@ -2853,7 +3383,6 @@ Tugas Anda:
             if (!selectedPdfFile) {
                 return showToast('Pilih file PDF terlebih dahulu untuk di-regenerate.', 'warning');
             }
-            // Otomatis set mode impor ke "replace" agar hasil regenerate menggantikan hasil ekstraksi sebelumnya yang kurang lengkap
             const modeSelect = document.getElementById('pdf-import-mode');
             if (modeSelect) modeSelect.value = 'replace';
             generateQuizFromPDF(true);
@@ -2867,6 +3396,7 @@ Tugas Anda:
 
             const maxLimit = parseInt(document.getElementById('ai-num-questions').value, 10) || 0;
             const importMode = isRegenerate ? 'replace' : document.getElementById('pdf-import-mode').value;
+            const pageRangeRaw = (document.getElementById('pdf-page-range')?.value || '').trim();
             const loadingBox = document.getElementById('pdf-loading-box');
             const loadingText = document.getElementById('pdf-loading-text');
             const btn = document.getElementById('btn-generate-pdf');
@@ -2875,31 +3405,45 @@ Tugas Anda:
             btn.disabled = true;
             if (regenBtn) regenBtn.disabled = true;
             loadingBox.classList.remove('hidden');
-            loadingText.textContent = isRegenerate
-                ? 'Menjalankan Regenerate Ulang (Pemindaian 1 halaman/batch agar seluruh soal terbaca)...'
-                : 'Gemini AI sedang membaca seluruh halaman PDF & menyiapkan ekstraksi...';
+            loadingText.textContent = 'Memeriksa halaman PDF yang dipilih...';
 
             try {
+                let totalPages = selectedPdfTotalPages;
+                if (!totalPages) {
+                    const ab = await selectedPdfFile.arrayBuffer();
+                    const pdfDoc = await pdfjsLib.getDocument({ data: ab }).promise;
+                    totalPages = pdfDoc.numPages;
+                    selectedPdfTotalPages = totalPages;
+                }
+
+                const selectedPages = parsePdfPageSelection(pageRangeRaw, totalPages);
+                const pageLabel = selectedPages.length === totalPages
+                    ? `semua halaman (1-${totalPages})`
+                    : `halaman ${pageRangeRaw}`;
+
+                loadingText.textContent = isRegenerate
+                    ? `Menjalankan Regenerate Ulang pada ${pageLabel} (1 halaman/batch)...`
+                    : `Gemini AI sedang membaca ${pageLabel} & menyiapkan ekstraksi...`;
+
                 let extractedQuestions = [];
                 let usedGemini = false;
 
                 try {
                     extractedQuestions = await extractQuizWithGeminiAPI(selectedPdfFile, maxLimit, (statusMsg) => {
                         loadingText.textContent = statusMsg;
-                    }, isRegenerate);
+                    }, isRegenerate, selectedPages);
                     usedGemini = true;
                 } catch (aiErr) {
-                    // Jika di GitHub Pages dan belum isi API Key, fallback ke parser lokal
                     if (aiErr.message === 'NO_API_KEY_EXTERNAL') {
-                        loadingText.textContent = 'API Key belum diisi, menjalankan ekstraktor lokal...';
-                        const lines = await extractStructuredLinesFromPDF(selectedPdfFile);
+                        loadingText.textContent = `API Key belum diisi, menjalankan ekstraktor lokal pada ${pageLabel}...`;
+                        const lines = await extractStructuredLinesFromPDF(selectedPdfFile, selectedPages);
                         if (!lines || lines.length === 0) {
-                            throw new Error('Tidak ada teks terbaca di PDF. Masukkan Gemini API Key gratis di Tab 4 untuk membaca PDF hasil scan/rumus kompleks.');
+                            throw new Error('Tidak ada teks terbaca di halaman PDF yang dipilih. Masukkan Gemini API Key gratis di Tab 5 untuk membaca PDF hasil scan/rumus kompleks.');
                         }
                         const localRes = parseMCQsFromPdfLines(lines);
                         extractedQuestions = localRes.questions;
                         if (extractedQuestions.length === 0) {
-                            throw new Error('Format soal tidak terbaca oleh parser lokal. Masukkan Gemini API Key gratis di Tab 4 untuk hasil optimal.');
+                            throw new Error('Format soal tidak terbaca oleh parser lokal. Masukkan Gemini API Key gratis di Tab 5 untuk hasil optimal.');
                         }
                     } else {
                         throw aiErr;
@@ -2917,8 +3461,8 @@ Tugas Anda:
                 let matchedKeysCount = 0;
                 let matchedImagesCount = 0;
 
-                loadingText.textContent = 'Memindai & mengekstrak gambar/grafik pada tiap nomor soal PDF...';
-                const extractedImagesMap = await extractQuestionImagesFromPDF(selectedPdfFile);
+                loadingText.textContent = `Memindai & mengekstrak gambar/grafik pada ${pageLabel}...`;
+                const extractedImagesMap = await extractQuestionImagesFromPDF(selectedPdfFile, selectedPages);
 
                 finalQuestions.forEach((gq, i) => {
                     if (gq.hasDetectedKey) matchedKeysCount++;
@@ -2940,7 +3484,6 @@ Tugas Anda:
                 renderAdminQuizList();
                 renderStudentQuizGrid();
 
-                // Tampilkan tombol Regenerate agar admin mudah mengulang ekstraksi jika jumlah soal dirasa belum lengkap
                 if (regenBtn) regenBtn.classList.remove('hidden');
 
                 const engineLabel = usedGemini ? 'Gemini AI (Auto-LaTeX)' : 'Parser Lokal';
@@ -2949,7 +3492,7 @@ Tugas Anda:
                     : `Kunci jawaban ditentukan otomatis`;
                 const imgInfo = matchedImagesCount > 0 ? ` • ${matchedImagesCount} gambar soal terekstrak` : '';
 
-                showToast(`[${engineLabel}] Berhasil mengonversi ${finalQuestions.length} soal! (${keyInfo}${imgInfo})`, 'success');
+                showToast(`[${engineLabel}] Berhasil mengonversi ${finalQuestions.length} soal dari ${pageLabel}! (${keyInfo}${imgInfo})`, 'success');
                 syncAllToGoogleSheets(true);
             } catch (err) {
                 console.error('PDF extract error:', err);
@@ -3007,7 +3550,6 @@ Tugas Anda:
                 return showToast('Kuis ini belum memiliki token untuk diunduh.', 'warning');
             }
 
-            // Buat elemen QR sementara resolusi tinggi untuk digambar ke canvas unduhan berlabel
             const tempDiv = document.createElement('div');
             tempDiv.style.position = 'fixed';
             tempDiv.style.left = '-9999px';
@@ -3034,16 +3576,13 @@ Tugas Anda:
                     outCanvas.height = 500;
                     const ctx = outCanvas.getContext('2d');
 
-                    // Latar belakang kartu putih bersih
                     ctx.fillStyle = '#ffffff';
                     ctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
 
-                    // Bingkai luar
                     ctx.strokeStyle = '#cbd5e1';
                     ctx.lineWidth = 4;
                     ctx.strokeRect(10, 10, outCanvas.width - 20, outCanvas.height - 20);
 
-                    // Header Judul Quiz
                     ctx.fillStyle = '#0f172a';
                     ctx.font = 'bold 18px Inter, sans-serif';
                     ctx.textAlign = 'center';
@@ -3054,14 +3593,12 @@ Tugas Anda:
                     ctx.font = '13px Inter, sans-serif';
                     ctx.fillText('Scan QR Code untuk Masuk Ujian', outCanvas.width / 2, 72);
 
-                    // Gambar QR Code di tengah
                     if (sourceCanvas) {
                         ctx.drawImage(sourceCanvas, 50, 92, 320, 320);
                     } else if (sourceImg && sourceImg.src) {
                         ctx.drawImage(sourceImg, 50, 92, 320, 320);
                     }
 
-                    // Kotak Kode Token di bagian bawah
                     ctx.fillStyle = '#0f172a';
                     ctx.fillRect(50, 428, 320, 46);
                     ctx.fillStyle = '#fbbf24';
@@ -3397,14 +3934,12 @@ Tugas Anda:
             syncAllToGoogleSheets(true);
         }
 
-        // Konverter otomatis Link Google Drive -> URL Gambar Langsung
         function normalizeImageUrl(rawUrl) {
             if (!rawUrl) return '';
             const url = String(rawUrl).trim();
             if (!url) return '';
             if (url.startsWith('data:image/')) return url;
 
-            // Pola link Google Drive: /file/d/FILE_ID/view atau ?id=FILE_ID atau open?id=FILE_ID
             const fileIdMatch = url.match(/\/file\/d\/([a-zA-Z0-9_-]{15,})/) ||
                                 url.match(/[?&]id=([a-zA-Z0-9_-]{15,})/) ||
                                 url.match(/\/d\/([a-zA-Z0-9_-]{15,})/);
@@ -3436,11 +3971,14 @@ Tugas Anda:
                 return;
             }
 
-            const letters = ['A', 'B', 'C', 'D'];
             container.innerHTML = quiz.questions.map((item, idx) => {
                 const imgSrc = normalizeImageUrl(item.image || '');
+                const opts = Array.isArray(item.options) && item.options.length >= MIN_OPTIONS_PER_QUESTION
+                    ? item.options
+                    : ['', '', '', ''];
 
                 if (editingQuestionId === item.id) {
+                    const disableRemove = opts.length <= MIN_OPTIONS_PER_QUESTION;
                     return `
                         <form onsubmit="saveEditedQuestion(event, '${quiz.id}', '${item.id}')" class="p-5 rounded-2xl border-2 border-brand-500 bg-brand-50/30 space-y-3">
                             <div class="flex items-center justify-between">
@@ -3463,19 +4001,40 @@ Tugas Anda:
                                     <img id="edit-q-img-preview-${item.id}" src="${escapeHtmlSafe(imgSrc)}" onerror="handleImageLoadFallback(this)" alt="Preview Gambar" class="max-h-44 rounded-lg border border-slate-200 object-contain bg-slate-50 p-1">
                                 </div>
                             </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                ${[0, 1, 2, 3].map(optIdx => `
-                                    <div>
-                                        <label class="block text-[11px] font-bold text-slate-600 mb-0.5">Opsi ${letters[optIdx]}</label>
-                                        <input type="text" id="edit-q-opt-${optIdx}-${item.id}" value="${escapeHtmlSafe((item.options || [])[optIdx] || '')}" required class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
+
+                            <!-- Pengaturan Opsi Jawaban Dinamis saat Edit -->
+                            <div class="bg-white p-3 rounded-xl border border-slate-200 space-y-2">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <label class="block text-[11px] font-bold text-slate-600">
+                                        Opsi Jawaban (<span id="edit-opt-count-${item.id}">${opts.length}</span> Opsi)
+                                    </label>
+                                    <div class="flex items-center gap-1.5">
+                                        <button type="button" onclick="removeLastEditOptionRow('${item.id}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-[11px] font-semibold inline-flex items-center gap-1 transition-all" title="Kurangi Opsi Terakhir">
+                                            <i class="fa-solid fa-minus"></i> Kurangi
+                                        </button>
+                                        <button type="button" onclick="addEditOptionRow('${item.id}')" class="px-2.5 py-1 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 text-[11px] font-semibold inline-flex items-center gap-1 transition-all" title="Tambah Opsi Baru">
+                                            <i class="fa-solid fa-plus"></i> Tambah Opsi
+                                        </button>
                                     </div>
-                                `).join('')}
+                                </div>
+                                <div id="edit-options-container-${item.id}" class="space-y-2">
+                                    ${opts.map((optVal, optIdx) => `
+                                        <div class="edit-option-row flex items-center gap-2">
+                                            <span class="edit-opt-badge w-7 h-7 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0">${getOptionLetter(optIdx)}</span>
+                                            <input type="text" required value="${escapeHtmlSafe(optVal || '')}" placeholder="Opsi ${getOptionLetter(optIdx)}" class="edit-opt-input flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white outline-none focus:ring-2 focus:ring-brand-500">
+                                            <button type="button" onclick="removeEditOptionRow('${item.id}', this)" ${disableRemove ? 'disabled' : ''} class="edit-opt-remove p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs shrink-0 transition-all ${disableRemove ? 'opacity-40 cursor-not-allowed' : ''}" title="Hapus Opsi">
+                                                <i class="fa-solid fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    `).join('')}
+                                </div>
                             </div>
+
                             <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
                                 <div class="flex items-center gap-2">
                                     <label class="text-xs font-bold text-slate-700">Kunci Jawaban:</label>
                                     <select id="edit-q-correct-${item.id}" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-emerald-50 text-emerald-800">
-                                        ${[0, 1, 2, 3].map(optIdx => `<option value="${optIdx}" ${Number(item.correctIndex) === optIdx ? 'selected' : ''}>Opsi ${letters[optIdx]}</option>`).join('')}
+                                        ${opts.map((_, optIdx) => `<option value="${optIdx}" ${Number(item.correctIndex) === optIdx ? 'selected' : ''}>Opsi ${getOptionLetter(optIdx)}</option>`).join('')}
                                     </select>
                                 </div>
                                 <div class="flex gap-2">
@@ -3518,12 +4077,12 @@ Tugas Anda:
                         ` : ''}
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pl-9">
-                            ${(item.options || []).map((opt, optIdx) => {
+                            ${opts.map((opt, optIdx) => {
                                 const isCorrect = Number(item.correctIndex) === optIdx;
                                 const formattedOpt = formatSmartLatexText(opt);
                                 return `
                                     <button type="button" onclick="setCorrectAnswerOption('${quiz.id}', '${item.id}', ${optIdx})" class="text-left px-3 py-2 rounded-lg border text-xs flex items-center gap-2 transition-all ${isCorrect ? 'bg-emerald-50 border-emerald-400 text-emerald-900 font-bold' : 'bg-white border-slate-200 text-slate-700 hover:border-brand-300'}">
-                                        <span class="w-5 h-5 rounded-md flex items-center justify-center text-[11px] font-extrabold shrink-0 ${isCorrect ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'}">${letters[optIdx]}</span>
+                                        <span class="w-5 h-5 rounded-md flex items-center justify-center text-[11px] font-extrabold shrink-0 ${isCorrect ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'}">${getOptionLetter(optIdx)}</span>
                                         <span class="break-words">${escapeHtmlSafe(formattedOpt)}</span>
                                     </button>
                                 `;
@@ -3551,7 +4110,7 @@ Tugas Anda:
             heartbeatInterval: null,
             isActive: false,
             isLocked: false,
-            lockReasonType: 'VIOLATION', // 'VIOLATION' | 'ADMIN_DISABLED'
+            lockReasonType: 'VIOLATION',
             violations: 0,
             lastViolationReason: '',
             lastViolationTime: 0,
@@ -3710,7 +4269,7 @@ Tugas Anda:
         }
 
         async function refreshStudentQuizzes() {
-            const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzsFVv2NnpTipzWmqrALQvBVKouVQwioavUNT9Uvwjp9MAjrWcO_OxkcvTiZnk2tnyk/exec";
+            const APPS_SCRIPT_URL = appState.gsUrl || DEFAULT_GS_WEBAPP_URL;
             const btn = document.getElementById('btn-refresh-student');
             const icon = document.getElementById('icon-refresh-student');
 
@@ -3834,7 +4393,6 @@ Tugas Anda:
             if (tokenInput) tokenInput.value = '';
             setStudentTokenInputMode('type');
 
-            // Selalu tampilkan fasilitas input & scan QR token di form masuk siswa
             if (tokenSection) tokenSection.classList.remove('hidden');
             if (requiredToken) {
                 if (tokenInput) {
@@ -3891,7 +4449,6 @@ Tugas Anda:
                 return;
             }
 
-            // Validasi ketat Token Masuk Kuis: jika token kosong atau tidak sesuai, tolak akses masuk!
             const requiredToken = String(studentSession.quiz.token || '').trim().toUpperCase();
             const enteredToken = String(document.getElementById('student-quiz-token-input')?.value || '').trim().toUpperCase();
 
@@ -3907,7 +4464,6 @@ Tugas Anda:
                     return;
                 }
             } else if (enteredToken) {
-                // Jika kuis tidak diset token di admin namun siswa mengisi token sembarang, beri peringatan
                 showStudentTokenError('Kuis ini tidak menggunakan token. Kosongkan kolom token untuk masuk.');
                 showToast('Kuis ini terbuka tanpa token. Kosongkan kolom token untuk melanjutkan.', 'warning');
                 return;
@@ -3915,7 +4471,6 @@ Tugas Anda:
 
             stopStudentQrScanner();
 
-            // Cek apakah peserta ini sedang dinonaktifkan oleh Admin pada ujian yang sama
             const existingDisabled = appState.activeSessions.find(
                 s => s.studentName.toLowerCase() === sName.toLowerCase() &&
                      s.studentClass.toLowerCase() === sClass.toLowerCase() &&
@@ -3964,7 +4519,6 @@ Tugas Anda:
             enableAntiCheatListeners();
             registerOrUpdateActiveSession('ACTIVE');
 
-            // Sinkronisasi heartbeat tiap 8 detik untuk mengecek apakah admin menonaktifkan / membuka kunci peserta
             clearInterval(studentSession.heartbeatInterval);
             studentSession.heartbeatInterval = setInterval(() => {
                 if (studentSession.isActive) {
@@ -3977,7 +4531,7 @@ Tugas Anda:
             renderCurrentQuestion();
         }
 
-        // --- SISTEM PROTEKSI ANTI-NYONTEK (TAB, SPLIT SCREEN, FLOATING, SCREENSHOT) ---
+        // --- SISTEM PROTEKSI ANTI-NYONTEK ---
         function updateStudentViolationBadge() {
             const bar = document.getElementById('student-anticheat-bar');
             const badge = document.getElementById('student-violation-badge');
@@ -4018,7 +4572,6 @@ Tugas Anda:
 
         function handleWindowResizeViolation() {
             if (!studentSession.isActive || studentSession.isLocked || !appState.securitySettings.enabled) return;
-            // Deteksi Split Screen / Floating Window jika lebar atau tinggi layar menyusut signifikan (< 72% dari awal ujian)
             const wRatio = window.innerWidth / Math.max(1, studentSession.initialScreenWidth);
             const hRatio = window.innerHeight / Math.max(1, studentSession.initialScreenHeight);
             if (wRatio < 0.72 || hRatio < 0.68) {
@@ -4097,7 +4650,6 @@ Tugas Anda:
         function recordExamViolation(reason) {
             if (!studentSession.isActive || studentSession.isLocked || !appState.securitySettings.enabled) return;
 
-            // Cooldown 1.5 detik agar 1 aksi pindah tab/blur tidak terhitung ganda secara bersamaan
             const now = Date.now();
             if (now - studentSession.lastViolationTime < 1500) return;
             studentSession.lastViolationTime = now;
@@ -4221,7 +4773,6 @@ Tugas Anda:
             studentSession.lockReasonType = type;
             clearInterval(studentSession.timerInterval);
 
-            // Sembunyikan penuh layar soal & daftar kuis agar peserta sama sekali tidak bisa mengerjakan / mengintip soal
             const runnerEl = document.getElementById('student-quiz-runner');
             const listEl = document.getElementById('student-quiz-list-container');
             const loginEl = document.getElementById('student-login-quiz');
@@ -4290,7 +4841,6 @@ Tugas Anda:
                 return;
             }
 
-            // Buka kunci ujian, bersihkan status kunci tersimpan, dan tampilkan kembali lembar soal
             studentSession.isLocked = false;
             studentSession.violations = 0;
             studentSession.initialScreenWidth = window.innerWidth;
@@ -4341,7 +4891,6 @@ Tugas Anda:
             const total = studentSession.quiz.questions.length;
             const answered = studentSession.answers.filter(a => a !== null && a !== undefined).length;
 
-            // Cek status lokal terbaru (jika admin menonaktifkan atau membuka kunci di tab admin)
             const localExisting = appState.activeSessions.find(s => s.sessionId === studentSession.sessionId);
             let currentStatus = statusOverride || (localExisting ? localExisting.status : 'ACTIVE');
 
@@ -4352,7 +4901,6 @@ Tugas Anda:
                         lockStudentExam('ADMIN_DISABLED', 'Dinonaktifkan oleh Admin');
                     }
                 } else if (localExisting.status === 'ACTIVE' && studentSession.isLocked) {
-                    // Admin membuka kunci peserta langsung dari dashboard admin
                     studentSession.isLocked = false;
                     studentSession.violations = 0;
                     updateStudentViolationBadge();
@@ -4396,6 +4944,7 @@ Tugas Anda:
                 } catch (e) {}
             }
         }
+
         function startQuizTimer() {
             clearInterval(studentSession.timerInterval);
             updateTimerDisplay();
@@ -4484,7 +5033,6 @@ Tugas Anda:
             const total = qList.length;
             const chosen = studentSession.answers[idx];
             const isDoubt = Boolean(studentSession.doubts[idx]);
-            const letters = ['A', 'B', 'C', 'D'];
 
             document.getElementById('question-number-badge').textContent = idx + 1;
             document.getElementById('quiz-progress-text').textContent = `dari ${total} soal`;
@@ -4497,7 +5045,7 @@ Tugas Anda:
                     statusBadge.textContent = 'Ragu-ragu';
                 } else if (chosen !== null && chosen !== undefined) {
                     statusBadge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-700';
-                    statusBadge.textContent = `Sudah Dijawab (${letters[chosen]})`;
+                    statusBadge.textContent = `Sudah Dijawab (${getOptionLetter(chosen)})`;
                 } else {
                     statusBadge.className = 'text-xs font-semibold px-3 py-1 rounded-full bg-slate-200 text-slate-700';
                     statusBadge.textContent = 'Belum Dijawab';
@@ -4527,14 +5075,14 @@ Tugas Anda:
                 imgContainer.classList.add('hidden');
             }
 
-            // Opsi Pilihan Ganda
+            // Opsi Pilihan Ganda (Dinamis 2..8 opsi)
             const optsContainer = document.getElementById('options-container');
             optsContainer.innerHTML = (currentQ.options || []).map((optText, optIdx) => {
                 const isSelected = chosen === optIdx;
                 return `
                     <button type="button" onclick="selectAnswer(${optIdx})" class="w-full text-left p-4 rounded-xl border-2 transition-all flex items-start gap-3.5 ${isSelected ? 'border-brand-600 bg-brand-50/70 shadow-xs' : 'border-slate-200 hover:border-brand-300 bg-white'}">
                         <span class="w-8 h-8 rounded-lg flex items-center justify-center font-extrabold text-sm shrink-0 transition-all ${isSelected ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-700'}">
-                            ${letters[optIdx]}
+                            ${getOptionLetter(optIdx)}
                         </span>
                         <span class="pt-1 font-medium text-slate-800 leading-relaxed break-words">${escapeHtmlSafe(formatSmartLatexText(optText))}</span>
                     </button>
@@ -4592,7 +5140,7 @@ Tugas Anda:
                     }
 
                     const activeRing = isCurrent ? 'ring-2 ring-offset-1 ring-brand-600' : '';
-                    const subLetter = hasAns ? `<span class="block text-[9px] leading-none mt-0.5 opacity-90">${letters[ans]}</span>` : '';
+                    const subLetter = hasAns ? `<span class="block text-[9px] leading-none mt-0.5 opacity-90">${getOptionLetter(ans)}</span>` : '';
 
                     return `
                         <button type="button" onclick="jumpToQuestion(${qIdx})" class="h-11 rounded-xl border text-xs flex flex-col items-center justify-center transition-all ${btnStyle} ${activeRing}">
@@ -4652,7 +5200,6 @@ Tugas Anda:
             document.getElementById('exam-lock-overlay').classList.add('hidden');
 
             const qList = studentSession.quiz.questions;
-            const letters = ['A', 'B', 'C', 'D'];
             let correctCount = 0;
 
             const answersDetail = qList.map((q, idx) => {
@@ -4660,13 +5207,16 @@ Tugas Anda:
                 const isCorrect = chosenIdx === q.correctIndex;
                 if (isCorrect) correctCount++;
 
+                const qOpts = Array.isArray(q.options) ? q.options : [];
                 return {
                     no: idx + 1,
                     question: q.question,
-                    studentAnswer: chosenIdx !== null && chosenIdx !== undefined
-                        ? `${letters[chosenIdx]}. ${q.options[chosenIdx]}`
+                    studentAnswer: chosenIdx !== null && chosenIdx !== undefined && qOpts[chosenIdx] !== undefined
+                        ? `${getOptionLetter(chosenIdx)}. ${qOpts[chosenIdx]}`
                         : 'Tidak Dijawab',
-                    correctAnswer: `${letters[q.correctIndex]}. ${q.options[q.correctIndex]}`,
+                    correctAnswer: qOpts[q.correctIndex] !== undefined
+                        ? `${getOptionLetter(q.correctIndex)}. ${qOpts[q.correctIndex]}`
+                        : '-',
                     status: isCorrect ? 'BENAR' : 'SALAH'
                 };
             });
@@ -4834,7 +5384,6 @@ Tugas Anda:
             const tbody = document.getElementById('recap-table-body');
             const btnDelAll = document.getElementById('btn-delete-all-recaps');
 
-            // Bersihkan indeks yang sudah tidak valid
             selectedRecapIndices = new Set([...selectedRecapIndices].filter(i => i >= 0 && i < appState.recaps.length));
 
             if (btnDelAll) {
@@ -4896,7 +5445,6 @@ Tugas Anda:
             }
         }
 
-        // Helper untuk menghitung jumlah salah & daftar nomor soal yang salah dari data rekap siswa
         function getRecapWrongSummary(recap) {
             const details = parseRecapDetail(recap);
             const total = Number(recap.totalQuestions) || details.length || 0;
@@ -4919,7 +5467,6 @@ Tugas Anda:
             };
         }
 
-        // Helper pembuat file CSV Excel-Friendly (menggunakan pemisah titik koma + BOM UTF-8 agar otomatis rapi per kolom di Excel)
         function buildExcelReadyCsv(rows) {
             const delimiter = ';';
             const body = rows.map(row =>
@@ -5118,7 +5665,6 @@ Tugas Anda:
             saveLocalState();
             renderSecurityAndMonitoringUI();
 
-            // Jika sedang diuji di tab/browser yang sama, sinkronkan state lokalnya langsung
             if (studentSession.sessionId === sessionId) {
                 if (newStatus === 'DISABLED') {
                     lockStudentExam('ADMIN_DISABLED', 'Dinonaktifkan oleh Admin');
@@ -5180,7 +5726,6 @@ Tugas Anda:
             if (maxEl) maxEl.value = appState.securitySettings.maxViolations || 3;
             if (tokenEl) tokenEl.value = appState.securitySettings.unlockToken || 'BUKA2026';
 
-            // 1. Render Tabel Peserta Sedang Mengerjakan Ujian
             const sessBody = document.getElementById('active-sessions-table-body');
             if (sessBody) {
                 if (appState.activeSessions.length === 0) {
@@ -5236,7 +5781,6 @@ Tugas Anda:
                 }
             }
 
-            // 2. Render Tabel Rekap Log Kecurangan
             const logBody = document.getElementById('violation-logs-table-body');
             if (logBody) {
                 if (appState.violationLogs.length === 0) {
@@ -5347,7 +5891,7 @@ Tugas Anda:
 
         async function syncAllToGoogleSheets(silent = false) {
             if (!appState.gsUrl) {
-                if (!silent) showToast('Atur URL Google Apps Script di Tab 4 terlebih dahulu.', 'warning');
+                if (!silent) showToast('Atur URL Google Apps Script di Tab 5 terlebih dahulu.', 'warning');
                 return;
             }
             if (!silent) showToast('Menyinkronkan Quiz & Soal ke Google Sheets...', 'info');
@@ -5399,7 +5943,7 @@ Tugas Anda:
         }
 
         function fetchRecapFromGS() {
-            if (!appState.gsUrl) return showToast('Hubungkan URL Google Apps Script di Tab 4 terlebih dahulu.', 'warning');
+            if (!appState.gsUrl) return showToast('Hubungkan URL Google Apps Script di Tab 5 terlebih dahulu.', 'warning');
             fetchFromGoogleSheets(false);
         }
 
@@ -5438,6 +5982,12 @@ Tugas Anda:
             onTargetQuizChange,
             saveTargetQuizDuration,
             renderAdminQuestions,
+            addManualOptionRow,
+            removeManualOptionRow,
+            removeLastManualOptionRow,
+            addEditOptionRow,
+            removeEditOptionRow,
+            removeLastEditOptionRow,
             startEditQuestion,
             cancelEditQuestion,
             saveEditedQuestion,
