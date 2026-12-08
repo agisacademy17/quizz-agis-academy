@@ -281,7 +281,7 @@
                         <!-- Konten Pertanyaan & Pilihan Ganda -->
                         <div class="p-5 sm:p-7 lg:p-8 flex-grow">
                             <div id="question-text-wrapper" class="text-base text-slate-900 leading-relaxed mb-6">
-                                <p id="question-text" class="font-medium leading-relaxed">Pertanyaan akan muncul di sini...</p>
+                                <p id="question-text" class="font-medium leading-relaxed whitespace-pre-line break-words">Pertanyaan akan muncul di sini...</p>
                                 <div id="question-image-container" class="hidden mt-4">
                                     <img id="question-image" src="" alt="Gambar Soal" class="max-h-80 max-w-full rounded-xl border border-slate-200 shadow-xs object-contain bg-slate-50 p-2">
                                 </div>
@@ -613,8 +613,16 @@
                                         </label>
                                         <span class="text-[10px] text-indigo-200">Kosongkan = Semua halaman</span>
                                     </div>
-                                    <input type="text" id="pdf-page-range" placeholder="Semua halaman (cth: 1-5 atau 1, 3, 6-8)" class="w-full px-3 py-2 rounded-xl bg-white/15 border border-white/20 text-white placeholder-indigo-200/80 text-sm outline-none focus:ring-2 focus:ring-white/40">
-                                    <p class="text-[10px] text-indigo-200/90 mt-1">Tips: Jika kunci jawaban ada di halaman akhir (misal hal. 12), tulis <b>1-5, 12</b> agar kunci ikut dicocokkan.</p>
+                                    <div class="flex gap-2">
+                                        <input type="text" id="pdf-page-range" placeholder="Semua halaman (cth: 1-5 atau 1, 3, 6-8)" class="flex-1 px-3 py-2 rounded-xl bg-white/15 border border-white/20 text-white placeholder-indigo-200/80 text-sm outline-none focus:ring-2 focus:ring-white/40">
+                                        <button type="button" onclick="advancePdfPageRange()" class="px-3 py-2 rounded-xl bg-white/20 hover:bg-white/30 border border-white/25 text-white text-xs font-bold shrink-0 transition-all" title="Geser otomatis ke halaman berikutnya">
+                                            Hal. +1 <i class="fa-solid fa-forward-step ml-0.5"></i>
+                                        </button>
+                                    </div>
+                                    <p class="text-[10px] text-indigo-200/90 mt-1">Tips: Ekstrak bertahap per halaman (misal <b>1</b>, lalu klik <b>Hal. +1</b> untuk hal. <b>2</b>). Soal sebelumnya tetap aman &amp; nomor otomatis dilanjutkan.</p>
+                                    <p id="pdf-continuation-hint" class="text-[11px] font-semibold text-amber-200 mt-1.5 bg-black/20 rounded-lg px-2.5 py-1.5">
+                                        <i class="fa-solid fa-list-ol mr-1"></i> Soal saat ini: 0 &bull; Ekstrak berikutnya mulai dari No. 1
+                                    </p>
                                 </div>
 
                                 <div class="grid grid-cols-2 gap-3">
@@ -632,7 +640,7 @@
                                     <div>
                                         <label class="block text-xs text-indigo-100 mb-1">Mode Impor</label>
                                         <select id="pdf-import-mode" class="w-full px-3 py-2 rounded-xl bg-white/15 border border-white/20 text-white text-sm outline-none">
-                                            <option value="append" selected class="text-slate-900">Tambahkan ke Quiz</option>
+                                            <option value="append" selected class="text-slate-900">Tambahkan &amp; Lanjutkan Soal</option>
                                             <option value="replace" class="text-slate-900">Ganti Semua Soal Lama</option>
                                         </select>
                                     </div>
@@ -640,7 +648,7 @@
 
                                 <div class="bg-white/10 rounded-xl p-3 text-[11px] text-indigo-100 leading-relaxed">
                                     <i class="fa-solid fa-robot text-amber-300 mr-1"></i>
-                                    <b>Konversi Cerdas Gemini AI (Smart Batching):</b> Dioptimalkan khusus untuk <b>API Key Gratis</b> &amp; paket soal besar (35–50+ soal) dengan pemecahan batch adaptif, auto-recovery jika respons terpotong, jeda otomatis saat limit 429, serta dukungan PDF hasil scan &amp; LaTeX. <i>(Atur API Key gratis di Tab 5).</i>
+                                    <b>Konversi Cerdas Gemini AI (Auto-Rescue &amp; Hybrid):</b> Otomatis mendeteksi nomor soal yang terlewat lalu mengekstrak ulang bagian tersebut, mendukung halaman scan/gambar, menyambung soal yang terpotong antar halaman, serta melanjutkan penomoran saat ekstrak per halaman.
                                 </div>
 
                                 <div class="flex flex-col gap-2">
@@ -648,7 +656,7 @@
                                         <i class="fa-solid fa-sparkles"></i> Ekstrak &amp; Rapikan LaTeX dengan Gemini AI
                                     </button>
                                     <button id="btn-regenerate-pdf" onclick="regenerateQuizFromPDF()" class="hidden w-full bg-amber-400 text-slate-950 hover:bg-amber-300 font-bold py-2.5 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-xs">
-                                        <i class="fa-solid fa-arrows-rotate"></i> Regenerate Ulang (Mode Pemindaian Mendalam)
+                                        <i class="fa-solid fa-arrows-rotate"></i> Pindai Ulang Halaman Ini (Deep-Scan, Soal Lama Tetap Aman)
                                     </button>
                                 </div>
 
@@ -2336,6 +2344,56 @@ function jsonResponse(obj) {
         let selectedPdfFile = null;
         let selectedPdfTotalPages = 0;
 
+        function updatePdfContinuationHint() {
+            const hintEl = document.getElementById('pdf-continuation-hint');
+            const select = document.getElementById('target-quiz-select');
+            if (!hintEl || !select) return;
+            const quiz = appState.quizzes.find(q => q.id === select.value);
+            const currentCount = quiz && Array.isArray(quiz.questions) ? quiz.questions.length : 0;
+            hintEl.innerHTML = `<i class="fa-solid fa-list-ol mr-1"></i> Soal di kuis saat ini: <b>${currentCount}</b> &bull; Ekstrak berikutnya dilanjutkan mulai <b>No. ${currentCount + 1}</b>`;
+        }
+
+        function advancePdfPageRange() {
+            const rangeInput = document.getElementById('pdf-page-range');
+            if (!rangeInput) return;
+            const val = rangeInput.value.trim();
+            const maxPage = selectedPdfTotalPages || 999;
+
+            if (!val) {
+                rangeInput.value = '1';
+                showToast('Rentang halaman diatur ke halaman 1.', 'info');
+                return;
+            }
+
+            // Jika rentang seperti "1-3", lanjut ke "4-6"
+            const rangeMatch = val.match(/^(\d+)\s*-\s*(\d+)$/);
+            if (rangeMatch) {
+                const start = parseInt(rangeMatch[1], 10);
+                const end = parseInt(rangeMatch[2], 10);
+                const span = Math.max(0, end - start);
+                const nextStart = end + 1;
+                if (selectedPdfTotalPages && nextStart > selectedPdfTotalPages) {
+                    return showToast(`Sudah mencapai halaman terakhir (${selectedPdfTotalPages}).`, 'warning');
+                }
+                const nextEnd = Math.min(maxPage, nextStart + span);
+                rangeInput.value = nextStart === nextEnd ? String(nextStart) : `${nextStart}-${nextEnd}`;
+                showToast(`Lanjut ke halaman ${rangeInput.value}. Klik Ekstrak untuk melanjutkan soal!`, 'info');
+                return;
+            }
+
+            // Ambil angka terakhir lalu +1
+            const nums = val.match(/\d+/g);
+            if (nums && nums.length > 0) {
+                const lastNum = parseInt(nums[nums.length - 1], 10);
+                const nextPage = lastNum + 1;
+                if (selectedPdfTotalPages && nextPage > selectedPdfTotalPages) {
+                    return showToast(`Sudah mencapai halaman terakhir (${selectedPdfTotalPages}).`, 'warning');
+                }
+                rangeInput.value = String(nextPage);
+                showToast(`Lanjut ke halaman ${nextPage}. Klik Ekstrak untuk melanjutkan soal!`, 'info');
+            }
+        }
+
         async function handlePdfFileSelect(e) {
             const file = e.target.files[0];
             if (!file) return;
@@ -2344,87 +2402,86 @@ function jsonResponse(obj) {
             }
             selectedPdfFile = file;
             selectedPdfTotalPages = 0;
-            document.getElementById('pdf-file-label').textContent = file.name;
+
+            const labelEl = document.getElementById('pdf-file-label');
+            if (labelEl) labelEl.textContent = file.name;
+
             const regenBtn = document.getElementById('btn-regenerate-pdf');
             if (regenBtn) regenBtn.classList.add('hidden');
 
-            const badge = document.getElementById('pdf-total-pages-badge');
             const rangeInput = document.getElementById('pdf-page-range');
-            if (badge) {
-                badge.textContent = 'Membaca jumlah halaman...';
-                badge.classList.remove('hidden');
+            if (rangeInput) rangeInput.value = '';
+
+            const badgeEl = document.getElementById('pdf-total-pages-badge');
+            if (badgeEl) {
+                badgeEl.textContent = 'Membaca jumlah halaman...';
+                badgeEl.classList.remove('hidden');
             }
 
             try {
                 const arrayBuffer = await file.arrayBuffer();
                 const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
                 selectedPdfTotalPages = pdf.numPages;
-                if (badge) {
-                    badge.textContent = `Total: ${pdf.numPages} halaman`;
-                    badge.classList.remove('hidden');
+                if (badgeEl) {
+                    badgeEl.textContent = `Total: ${selectedPdfTotalPages} halaman`;
+                    badgeEl.classList.remove('hidden');
                 }
                 if (rangeInput) {
-                    rangeInput.placeholder = `Semua (1-${pdf.numPages}), cth: 1-${Math.min(5, pdf.numPages)} atau 1, 3`;
+                    rangeInput.placeholder = `Semua (1-${selectedPdfTotalPages}), cth: 1 atau 1-3, 5`;
                 }
             } catch (err) {
                 console.warn('Gagal membaca jumlah halaman PDF:', err);
-                if (badge) badge.classList.add('hidden');
+                if (badgeEl) badgeEl.classList.add('hidden');
             }
         }
 
-        // Parser rentang halaman PDF (contoh: "1-5", "2, 4, 6-8", atau kosong = semua halaman)
-        function parsePdfPageSelection(rangeStr, totalPages) {
-            const allPages = Array.from({ length: totalPages }, (_, i) => i + 1);
-            const cleaned = String(rangeStr || '').trim();
-            if (!cleaned) return allPages;
+        // Mengurai input rentang halaman seperti "1-5", "3", atau "1-3, 5, 8-10"
+        function parsePdfPageSelection(rawRange, totalPages) {
+            const safeTotal = Math.max(1, Number(totalPages) || 1);
+            if (!rawRange || !String(rawRange).trim()) {
+                return Array.from({ length: safeTotal }, (_, i) => i + 1);
+            }
 
             const pageSet = new Set();
-            const parts = cleaned.split(',');
+            const segments = String(rawRange).split(/[,;]+/).map(s => s.trim()).filter(Boolean);
 
-            for (const rawPart of parts) {
-                const part = rawPart.trim();
-                if (!part) continue;
-
-                const rangeMatch = part.match(/^(\d+)\s*-\s*(\d+)$/);
+            for (const seg of segments) {
+                const rangeMatch = seg.match(/^(\d+)\s*-\s*(\d+)$/);
                 if (rangeMatch) {
-                    const start = parseInt(rangeMatch[1], 10);
-                    const end = parseInt(rangeMatch[2], 10);
-                    if (start < 1 || end < 1 || start > end || start > totalPages) {
-                        throw new Error(`Rentang halaman "${part}" tidak valid. PDF ini memiliki ${totalPages} halaman.`);
-                    }
-                    const clampedEnd = Math.min(end, totalPages);
-                    for (let p = start; p <= clampedEnd; p++) {
-                        pageSet.add(p);
+                    let start = parseInt(rangeMatch[1], 10);
+                    let end = parseInt(rangeMatch[2], 10);
+                    if (start > end) [start, end] = [end, start];
+                    for (let p = start; p <= end; p++) {
+                        if (p >= 1 && p <= safeTotal) pageSet.add(p);
                     }
                     continue;
                 }
 
-                if (/^\d+$/.test(part)) {
-                    const singlePage = parseInt(part, 10);
-                    if (singlePage < 1 || singlePage > totalPages) {
-                        throw new Error(`Halaman ${singlePage} tidak ditemukan. PDF ini hanya memiliki ${totalPages} halaman.`);
-                    }
-                    pageSet.add(singlePage);
+                const singleMatch = seg.match(/^(\d+)$/);
+                if (singleMatch) {
+                    const p = parseInt(singleMatch[1], 10);
+                    if (p >= 1 && p <= safeTotal) pageSet.add(p);
                     continue;
                 }
 
-                throw new Error(`Format halaman "${part}" tidak valid. Gunakan angka, koma, atau tanda hubung (contoh: 1-5 atau 1, 3, 6-8).`);
+                throw new Error(`Format halaman "${seg}" tidak valid. Gunakan angka atau rentang seperti 1-5 atau 1, 3, 6-8.`);
             }
 
-            const sortedPages = Array.from(pageSet).sort((a, b) => a - b);
-            if (sortedPages.length === 0) {
-                throw new Error('Tidak ada halaman valid yang dipilih.');
+            const result = Array.from(pageSet).sort((a, b) => a - b);
+            if (result.length === 0) {
+                throw new Error(`Halaman yang dipilih di luar jumlah halaman PDF (1–${safeTotal}).`);
             }
-            return sortedPages;
+            return result;
         }
 
+        // Ekstraksi PDF Cerdas: Mendukung Layout 1-Kolom & 2-Kolom + Deteksi Pangkat/Subskrip Koordinat Y
         async function extractStructuredLinesFromPDF(file, selectedPages = null) {
             const arrayBuffer = await file.arrayBuffer();
             const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-            const allLines = [];
             const targetPages = Array.isArray(selectedPages) && selectedPages.length > 0
                 ? selectedPages.filter(p => p >= 1 && p <= pdf.numPages)
                 : Array.from({ length: pdf.numPages }, (_, i) => i + 1);
+            const allLines = [];
 
             const extractLinesFromItems = (items) => {
                 if (!items || items.length === 0) return [];
@@ -2506,9 +2563,10 @@ function jsonResponse(obj) {
             return allLines;
         }
 
+        // Pemindai Cerdas Kunci Jawaban (Mendukung Opsi A-H)
         function extractAnswerKeyMapFromLines(lines) {
             const keyMap = {};
-            const letterToIdx = { 'A': 0, 'B': 1, 'C': 2, 'D': 3, 'E': 4, 'F': 5 };
+            const letterToIdx = { A: 0, B: 1, C: 2, D: 3, E: 4, F: 5, G: 6, H: 7 };
 
             let keySectionStart = -1;
             for (let i = 0; i < lines.length; i++) {
@@ -2520,7 +2578,7 @@ function jsonResponse(obj) {
 
             if (keySectionStart !== -1) {
                 const keyBlockText = lines.slice(keySectionStart).join('\n');
-                const pairRegex = /(?:^|[\s,;|])(\d{1,3})\s*[\.\)\:\-\s]\s*([A-Fa-f])(?=$|[\s,;\.\)\]\|\r\n])/g;
+                const pairRegex = /(?:^|[\s,;|])(\d{1,3})\s*[\.\)\:\-\s]\s*([A-Ha-h])(?=$|[\s,;\.\)\]\|\r\n])/g;
                 let match;
                 while ((match = pairRegex.exec(keyBlockText)) !== null) {
                     const qNum = parseInt(match[1], 10);
@@ -2533,7 +2591,7 @@ function jsonResponse(obj) {
 
             if (Object.keys(keyMap).length === 0) {
                 lines.forEach(line => {
-                    const matches = [...line.matchAll(/(?:^|\s)(\d{1,3})\s*[\.\)\:\-]\s*([A-Fa-f])(?=\s|$|,|;|\.)/g)];
+                    const matches = [...line.matchAll(/(?:^|\s)(\d{1,3})\s*[\.\)\:\-]\s*([A-Ha-h])(?=\s|$|,|;|\.)/g)];
                     if (matches.length >= 2) {
                         matches.forEach(m => {
                             const qNum = parseInt(m[1], 10);
@@ -2549,6 +2607,7 @@ function jsonResponse(obj) {
             return { keyMap, keySectionStart };
         }
 
+        // Parser Lokal Utama: Mengubah Baris PDF Soal PG & Kunci Jawaban menjadi Array Soal Quiz (Opsi Dinamis A-H)
         function parseMCQsFromPdfLines(lines) {
             const { keyMap, keySectionStart } = extractAnswerKeyMapFromLines(lines);
             const questionLines = keySectionStart !== -1 ? lines.slice(0, keySectionStart) : lines;
@@ -2565,17 +2624,23 @@ function jsonResponse(obj) {
             let currentQ = null;
             let currentOptIdx = -1;
             let lastQuestionNum = 0;
-            const letterToIdx = { 'A': 0, 'B': 1, 'C': 2, 'D': 3, 'E': 4, 'F': 5 };
+            const letterToIdx = { A: 0, B: 1, C: 2, D: 3, E: 4, F: 5, G: 6, H: 7 };
 
             const finalizeCurrentQuestion = () => {
                 if (!currentQ) return;
-                // Pangkas opsi kosong di akhir array namun pertahankan minimal 2 opsi
-                let trimmedOpts = currentQ.options.slice();
-                while (trimmedOpts.length > MIN_OPTIONS_PER_QUESTION && !trimmedOpts[trimmedOpts.length - 1]?.trim()) {
-                    trimmedOpts.pop();
-                }
-                const filledOpts = trimmedOpts.filter(o => o && o.trim().length > 0);
-                if (currentQ.question.trim().length >= 2 && filledOpts.length >= MIN_OPTIONS_PER_QUESTION) {
+                let lastFilledIdx = -1;
+                currentQ.options.forEach((o, idx) => {
+                    if (o && o.trim().length > 0) lastFilledIdx = idx;
+                });
+                const optCount = Math.max(4, lastFilledIdx + 1);
+                const slicedOpts = currentQ.options.slice(0, Math.min(MAX_OPTIONS_PER_QUESTION, optCount));
+                const filledCount = slicedOpts.filter(o => o && o.trim().length > 0).length;
+
+                if (currentQ.question.trim().length >= 2 && filledCount >= MIN_OPTIONS_PER_QUESTION) {
+                    const finalOpts = (filledCount < 4 && lastFilledIdx < 3)
+                        ? slicedOpts.slice(0, lastFilledIdx + 1)
+                        : slicedOpts;
+
                     let finalCorrect = 0;
                     if (currentQ.inlineKey !== null) {
                         finalCorrect = currentQ.inlineKey;
@@ -2584,11 +2649,11 @@ function jsonResponse(obj) {
                     } else if (currentQ.num !== null && keyMap[currentQ.num] !== undefined) {
                         finalCorrect = keyMap[currentQ.num];
                     }
-                    finalCorrect = Math.min(Math.max(0, finalCorrect), trimmedOpts.length - 1);
+                    if (finalCorrect >= finalOpts.length) finalCorrect = 0;
 
                     questions.push({
                         question: convertPdfTextToCleanLatex(currentQ.question.trim()),
-                        options: trimmedOpts.map(opt => convertPdfTextToCleanLatex((opt || '-').trim())),
+                        options: finalOpts.map(o => convertPdfTextToCleanLatex((o || '-').trim())),
                         correctIndex: finalCorrect,
                         questionNumber: currentQ.num || (questions.length + 1),
                         hasDetectedKey: (currentQ.inlineKey !== null || currentQ.starKey !== null || (currentQ.num !== null && keyMap[currentQ.num] !== undefined))
@@ -2600,11 +2665,11 @@ function jsonResponse(obj) {
             };
 
             for (let i = 0; i < normalizedLines.length; i++) {
-                let line = normalizedLines[i].trim();
+                const line = normalizedLines[i].trim();
                 if (!line) continue;
                 if (/^(?:Halaman|Page)\s+\d+/i.test(line)) continue;
 
-                const inlineKeyMatch = line.match(/^(?:Kunci\s*Jawaban|Kunci|Jawaban\s*Benar|Jawaban)\s*[:=\-]\s*([A-Fa-f])\b/i);
+                const inlineKeyMatch = line.match(/^(?:Kunci\s*Jawaban|Kunci|Jawaban\s*Benar|Jawaban)\s*[:=\-]\s*([A-Ha-h])\b/i);
                 if (inlineKeyMatch && currentQ) {
                     currentQ.inlineKey = letterToIdx[inlineKeyMatch[1].toUpperCase()];
                     continue;
@@ -2624,7 +2689,7 @@ function jsonResponse(obj) {
                         currentQ = {
                             num: qNum,
                             question: restText,
-                            options: [],
+                            options: new Array(MAX_OPTIONS_PER_QUESTION).fill(''),
                             inlineKey: null,
                             starKey: null
                         };
@@ -2635,7 +2700,7 @@ function jsonResponse(obj) {
 
                 if (!currentQ) continue;
 
-                const multiOptMatches = [...line.matchAll(/(?:^|\s{2,}|\s(?=[A-Fa-f][\.\)]\s))(?:\(?([A-Fa-f])[\.\)])\s*([^\n]+?)(?=(?:\s{2,}\(?[A-Fa-f][\.\)]|\s\(?[A-Fa-f][\.\)]\s)|$)/g)];
+                const multiOptMatches = [...line.matchAll(/(?:^|\s{2,}|\s(?=[A-Ha-h][\.\)]\s))(?:\(?([A-Ha-h])[\.\)])\s*([^\n]+?)(?=(?:\s{2,}\(?[A-Ha-h][\.\)]|\s\(?[A-Ha-h][\.\)]\s)|$)/g)];
                 if (multiOptMatches.length >= 2) {
                     multiOptMatches.forEach(m => {
                         const optIdx = letterToIdx[m[1].toUpperCase()];
@@ -2644,17 +2709,15 @@ function jsonResponse(obj) {
                             currentQ.starKey = optIdx;
                             optText = optText.replace(/^\*+|\*+$/g, '').replace(/\(benar\)/gi, '').trim();
                         }
-                        while (currentQ.options.length <= optIdx) currentQ.options.push('');
                         currentQ.options[optIdx] = optText;
                         currentOptIdx = optIdx;
                     });
                     continue;
                 }
 
-                const singleOptMatch = line.match(/^(?:\(?([A-Fa-f])\s*[\.\)])\s*(.+)$/);
+                const singleOptMatch = line.match(/^(?:\(?([A-Ha-h])\s*[\.\)])\s*(.+)$/);
                 if (singleOptMatch) {
-                    const optLetter = singleOptMatch[1].toUpperCase();
-                    const optIdx = letterToIdx[optLetter];
+                    const optIdx = letterToIdx[singleOptMatch[1].toUpperCase()];
                     let optText = singleOptMatch[2].trim();
 
                     if (optText.endsWith('*') || optText.startsWith('*') || /\(benar\)/i.test(optText)) {
@@ -2662,7 +2725,6 @@ function jsonResponse(obj) {
                         optText = optText.replace(/^\*+|\*+$/g, '').replace(/\(benar\)/gi, '').trim();
                     }
 
-                    while (currentQ.options.length <= optIdx) currentQ.options.push('');
                     currentQ.options[optIdx] = optText;
                     currentOptIdx = optIdx;
                     continue;
@@ -2684,6 +2746,7 @@ function jsonResponse(obj) {
             return { questions, totalKeysFound: Object.keys(keyMap).length };
         }
 
+        // Mengekstrak Gambar/Grafik/Diagram per Nomor Soal langsung dari Halaman PDF Terpilih
         async function extractQuestionImagesFromPDF(file, selectedPages = null) {
             const imageByQNum = new Map();
             try {
@@ -2857,19 +2920,6 @@ function jsonResponse(obj) {
             return imageByQNum;
         }
 
-        function fileToBase64(file) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = () => {
-                    const dataUrl = reader.result || '';
-                    const base64 = String(dataUrl).split(',')[1] || '';
-                    resolve(base64);
-                };
-                reader.onerror = () => reject(new Error('Gagal membaca file PDF ke Base64.'));
-                reader.readAsDataURL(file);
-            });
-        }
-
         // Parser JSON tahan-error: menyelamatkan seluruh soal yang sudah lengkap meski output Gemini terpotong (MAX_TOKENS)
         function safeParseGeminiQuizJson(rawText) {
             if (!rawText) return { items: [], repaired: false };
@@ -2917,7 +2967,7 @@ function jsonResponse(obj) {
                         const candidateStr = cleaned.slice(objStart, i + 1);
                         try {
                             const obj = JSON.parse(candidateStr);
-                            if (obj && typeof obj === 'object' && obj.question) {
+                            if (obj && typeof obj === 'object' && (obj.q || obj.question)) {
                                 salvaged.push(obj);
                             }
                         } catch (objErr) {}
@@ -2933,13 +2983,75 @@ function jsonResponse(obj) {
             throw new Error('Format JSON dari Gemini AI tidak dapat dibaca.');
         }
 
-        // Pembagi batch adaptif berdasarkan ukuran teks & batas nomor soal (lebih cepat & anti-terpotong untuk 35-50+ soal)
+        // Deteksi daftar nomor soal yang diharapkan ada pada teks halaman PDF (untuk Auto-Rescue soal terlewat)
+        function detectExpectedQuestionNumbersInText(text) {
+            const lines = String(text || '').split('\n');
+            const foundNums = [];
+            const seen = new Set();
+
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+                // Abaikan bagian kunci jawaban
+                if (/^(?:KUNCI\s+JAWABAN|KUNCI\s+SOAL|JAWABAN\s+PILIHAN\s+GANDA)/i.test(line)) break;
+
+                const m = line.match(/^(?:No\.?\s*|Soal\s*)?0*(\d{1,3})\s*[\.\)]\s+(.+)$/i);
+                if (!m) continue;
+                const num = parseInt(m[1], 10);
+                const rest = m[2].trim();
+                if (num < 1 || num > 150 || rest.length < 3) continue;
+
+                // Pastikan di beberapa baris berikutnya ada opsi A./B. atau teks soal nyata (bukan daftar poin 1, 2, 3 di dalam stimulus)
+                const lookAhead = lines.slice(i, Math.min(lines.length, i + 18)).join('\n');
+                const hasMcqOptionsNearby = /(?:^|\n|\s)(?:\(?[A-Ea-e][\.\)])\s+\S/.test(lookAhead);
+                if (hasMcqOptionsNearby && !seen.has(num)) {
+                    seen.add(num);
+                    foundNums.push(num);
+                }
+            }
+
+            // Saring anomali nomor melompat jauh (misal tahun "2024.")
+            if (foundNums.length >= 2) {
+                const minN = Math.min(...foundNums);
+                const maxReasonable = minN + Math.max(60, foundNums.length * 3);
+                return foundNums.filter(n => n <= maxReasonable).sort((a, b) => a - b);
+            }
+            return foundNums.sort((a, b) => a - b);
+        }
+
+        // Ambil potongan teks terfokus di sekitar nomor-nomor soal yang terlewat untuk Auto-Rescue Pass
+        function extractTextSnippetsForNumbers(fullText, missingNumbers) {
+            const lines = String(fullText || '').split('\n');
+            const snippets = [];
+            const targetSet = new Set(missingNumbers);
+
+            for (let i = 0; i < lines.length; i++) {
+                const m = lines[i].trim().match(/^(?:No\.?\s*|Soal\s*)?0*(\d{1,3})\s*[\.\)]\s+/i);
+                if (m) {
+                    const num = parseInt(m[1], 10);
+                    if (targetSet.has(num)) {
+                        const start = Math.max(0, i - 6); // Sertakan stimulus/wacana di atas soal
+                        let end = Math.min(lines.length, i + 26);
+                        for (let j = i + 1; j < end; j++) {
+                            const nextM = lines[j].trim().match(/^(?:No\.?\s*|Soal\s*)?0*(\d{1,3})\s*[\.\)]\s+/i);
+                            if (nextM && parseInt(nextM[1], 10) !== num && !targetSet.has(parseInt(nextM[1], 10))) {
+                                end = j;
+                                break;
+                            }
+                        }
+                        snippets.push(`=== SOAL NO. ${num} ===\n${lines.slice(start, end).join('\n')}`);
+                    }
+                }
+            }
+            return snippets.join('\n\n');
+        }
+
+        // Pembagi batch adaptif berdasarkan ukuran teks & batas nomor soal + carry-over agar soal terpotong antar halaman tidak hilang
         function buildSmartGeminiBatches(pageEntries, deepScan = false) {
-            const maxCharsPerBatch = deepScan ? 3000 : 5800;
-            const maxQuestionsPerBatch = deepScan ? 6 : 10;
+            const maxCharsPerBatch = deepScan ? 2800 : 4800;
+            const maxQuestionsPerBatch = deepScan ? 5 : 8;
             const batches = [];
 
-            // Pecah teks halaman yang terlalu padat pada batas nomor soal (misal 1 halaman berisi 15 soal 2-kolom)
             const atomicUnits = [];
             pageEntries.forEach(entry => {
                 const raw = entry.text || '';
@@ -2953,8 +3065,9 @@ function jsonResponse(obj) {
                 let qInBuf = 0;
                 lines.forEach(line => {
                     const isNewQ = /^(?:No\.?\s*|Soal\s*)?0*\d{1,3}\s*[\.\)]\s+/i.test(line.trim());
-                    if (isNewQ && buf.length > 0 && (bufLen >= maxCharsPerBatch * 0.75 || qInBuf >= maxQuestionsPerBatch)) {
+                    if (isNewQ && buf.length > 0 && (bufLen >= maxCharsPerBatch * 0.72 || qInBuf >= maxQuestionsPerBatch)) {
                         atomicUnits.push({
+                            pageNum: entry.pageNum,
                             pageLabel: entry.pageLabel,
                             text: `--- HALAMAN ${entry.pageNum} ---\n${buf.join('\n')}`
                         });
@@ -2968,25 +3081,35 @@ function jsonResponse(obj) {
                 });
                 if (buf.length > 0) {
                     atomicUnits.push({
+                        pageNum: entry.pageNum,
                         pageLabel: entry.pageLabel,
                         text: `--- HALAMAN ${entry.pageNum} ---\n${buf.join('\n')}`
                     });
                 }
             });
 
-            // Gabungkan unit-unit kecil agar jumlah panggilan API minimal (hemat kuota RPM gratis & jauh lebih cepat)
             let currentText = '';
             let currentQEst = 0;
             let currentPages = [];
+            let prevTailContext = '';
 
             const flushBatch = () => {
                 if (!currentText.trim()) return;
+                const combinedText = prevTailContext
+                    ? `[KONTEKS LANJUTAN DARI BAGIAN SEBELUMNYA - EKSTRAK HANYA JIKA SOALNYA BELUM LENGKAP SEBELUMNYA]\n${prevTailContext}\n\n${currentText.trim()}`
+                    : currentText.trim();
+
                 batches.push({
                     label: currentPages.length > 1
                         ? `Hal. ${currentPages[0]}–${currentPages[currentPages.length - 1]}`
                         : `Hal. ${currentPages[0] || '?'}`,
-                    text: currentText.trim()
+                    text: combinedText
                 });
+
+                // Simpan 8 baris terakhir sebagai konteks carry-over untuk soal yang terpotong di batas halaman/batch
+                const tailLines = currentText.trim().split('\n');
+                prevTailContext = tailLines.slice(-8).join('\n').trim();
+
                 currentText = '';
                 currentQEst = 0;
                 currentPages = [];
@@ -3037,11 +3160,12 @@ function jsonResponse(obj) {
         // Pemanggil Gemini API Cerdas dengan penanganan otomatis limit kuota gratis (HTTP 429) & perbaikan JSON terpotong
         async function callGeminiExtractChunk(apiUrl, payload, onProgress = null) {
             let lastError = null;
+            let activeUrl = apiUrl;
             const retryDelays = [2000, 4500, 9000, 15000];
 
             for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
                 try {
-                    const response = await fetch(apiUrl, {
+                    const response = await fetch(activeUrl, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(payload)
@@ -3049,6 +3173,11 @@ function jsonResponse(obj) {
 
                     if (!response.ok) {
                         const errBody = await response.text();
+                        if (response.status === 404 && activeUrl.includes('gemini-3-flash-preview')) {
+                            activeUrl = activeUrl.replace('gemini-3-flash-preview', 'gemini-2.5-flash');
+                            if (onProgress) onProgress('Beralih otomatis ke model Gemini 2.5 Flash...');
+                            continue;
+                        }
                         if (response.status === 400 || response.status === 403) {
                             throw new Error('API Key Gemini tidak valid atau akses ditolak. Periksa API Key Anda di Tab 5.');
                         }
@@ -3113,9 +3242,8 @@ function jsonResponse(obj) {
             const targetPages = Array.isArray(selectedPages) && selectedPages.length > 0
                 ? selectedPages.filter(p => p >= 1 && p <= pdf.numPages)
                 : Array.from({ length: pdf.numPages }, (_, i) => i + 1);
-            const pageEntries = [];
 
-            for (const p of targetPages) {
+            const extractSinglePageText = async (p) => {
                 const page = await pdf.getPage(p);
                 const viewport = page.getViewport({ scale: 1.0 });
                 const midX = viewport.width * 0.48;
@@ -3127,24 +3255,54 @@ function jsonResponse(obj) {
                     list.forEach(it => {
                         const y = it.transform[5];
                         const x = it.transform[4];
-                        let line = map.find(l => Math.abs(l.y - y) <= 5.5);
+                        const h = Math.abs(it.transform[3]) || Math.abs(it.transform[0]) || 10;
+                        let line = map.find(l => Math.abs(l.y - y) <= 6.0);
                         if (!line) { line = { y, items: [] }; map.push(line); }
-                        line.items.push({ x, y, str: it.str });
+                        line.items.push({ x, y, h, str: it.str });
                     });
                     map.sort((a, b) => b.y - a.y);
                     return map.map(l => {
                         l.items.sort((a, b) => a.x - b.x);
-                        return l.items.map(i => i.str.trim()).join(' ');
-                    }).join('\n');
+                        const sortedYs = l.items.map(it => it.y).sort((a, b) => a - b);
+                        const medianY = sortedYs[Math.floor(sortedYs.length / 2)];
+                        const maxH = Math.max(...l.items.map(it => it.h));
+                        let out = '';
+                        l.items.forEach(it => {
+                            let tok = it.str.trim();
+                            if (!tok) return;
+                            const yDiff = it.y - medianY;
+                            const isSmall = it.h < maxH * 0.85;
+                            if (isSmall && yDiff >= 2.2 && /^[0-9a-zA-Z+\-n]+$/.test(tok) && out && !out.endsWith(' ')) {
+                                out += `^{${tok}}`;
+                            } else if (isSmall && yDiff <= -2.2 && /^[0-9a-zA-Z+\-n]+$/.test(tok) && out && !out.endsWith(' ')) {
+                                out += `_{${tok}}`;
+                            } else {
+                                out += (out ? ' ' : '') + tok;
+                            }
+                        });
+                        return out.trim();
+                    }).filter(Boolean).join('\n');
                 };
 
-                const leftItems = items.filter(it => it.transform[4] < midX + 5);
-                const rightItems = items.filter(it => it.transform[4] >= midX + 5);
-                const isTwoCol = leftItems.length >= 8 && rightItems.length >= 8;
+                // Deteksi 2-kolom yang lebih akurat (memastikan ada celah tengah / tidak banyak teks melintasi tengah halaman)
+                const leftItems = items.filter(it => it.transform[4] < midX - 8);
+                const rightItems = items.filter(it => it.transform[4] >= midX + 8);
+                const crossingItems = items.filter(it => {
+                    const xStart = it.transform[4];
+                    const estWidth = Math.max(it.width || 0, it.str.length * 4.5);
+                    return xStart < midX - 10 && (xStart + estWidth) > midX + 18;
+                });
+                const isTwoCol = leftItems.length >= 10 && rightItems.length >= 10 && crossingItems.length <= Math.max(3, items.length * 0.06);
 
                 const txt = isTwoCol
-                    ? `${buildLines(leftItems)}\n${buildLines(rightItems)}`
+                    ? `${buildLines(items.filter(it => it.transform[4] < midX + 4))}\n${buildLines(items.filter(it => it.transform[4] >= midX + 4))}`
                     : buildLines(items);
+                return txt;
+            };
+
+            const pageEntries = [];
+            for (const p of targetPages) {
+                const txt = await extractSinglePageText(p);
                 pageEntries.push({
                     pageNum: p,
                     pageLabel: String(p),
@@ -3154,26 +3312,52 @@ function jsonResponse(obj) {
             }
 
             const fullText = pageEntries.map(e => e.text).join('\n\n');
-            const { keyMap } = extractAnswerKeyMapFromLines(fullText.split('\n'));
+            let { keyMap } = extractAnswerKeyMapFromLines(fullText.split('\n'));
 
-            // Filter halaman yang murni hanya berisi daftar Kunci Jawaban agar tidak membuang panggilan API
-            const questionPageEntries = pageEntries.filter(entry => {
+            // Jika user mengekstrak per halaman (misal hal. 1 saja) dan belum ada kunci jawaban, intip 2 halaman terakhir PDF khusus untuk mencari tabel Kunci Jawaban
+            if (Object.keys(keyMap).length === 0 && targetPages.length < pdf.numPages) {
+                const tailPagesToCheck = [];
+                for (let tp = Math.max(1, pdf.numPages - 1); tp <= pdf.numPages; tp++) {
+                    if (!targetPages.includes(tp)) tailPagesToCheck.push(tp);
+                }
+                if (tailPagesToCheck.length > 0) {
+                    const tailTexts = [];
+                    for (const tp of tailPagesToCheck) {
+                        tailTexts.push(await extractSinglePageText(tp));
+                    }
+                    const tailKeyRes = extractAnswerKeyMapFromLines(tailTexts.join('\n').split('\n'));
+                    if (Object.keys(tailKeyRes.keyMap).length > 0) {
+                        keyMap = tailKeyRes.keyMap;
+                    }
+                }
+            }
+
+            // Pisahkan halaman teks normal vs halaman hasil scan/gambar (sedikit teks) agar tidak ada 1 halaman pun yang terlewat
+            const questionPageEntries = [];
+            const sparseScanPages = [];
+
+            pageEntries.forEach(entry => {
                 const body = entry.text.replace(/^--- HALAMAN \d+ ---\n?/, '').trim();
-                if (body.length < 15) return false;
                 const isPureKeyPage = /^(?:KUNCI\s+JAWABAN|KUNCI\s+SOAL|JAWABAN\s+PILIHAN\s+GANDA)/i.test(body) &&
                     !/\b[A-E][\.\)]\s+\S{4,}/.test(body);
-                return !isPureKeyPage;
+                if (isPureKeyPage) return;
+
+                if (body.length < 85) {
+                    sparseScanPages.push(entry.pageNum);
+                } else {
+                    questionPageEntries.push(entry);
+                }
             });
 
-            const totalExtractableChars = questionPageEntries.reduce((acc, e) => acc + e.rawLength, 0);
             const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
 
-            const systemPrompt = `Anda adalah ekstraktor naskah ujian pilihan ganda & editor LaTeX yang sangat cepat, ringkas, dan teliti.
+            const systemPrompt = `Anda adalah ekstraktor naskah ujian pilihan ganda & editor LaTeX dengan akurasi 100%.
 Aturan wajib:
-1. Ekstrak SEMUA soal pilihan ganda pada teks/gambar tanpa melewatkan satu nomor pun.
-2. Isi "n" dengan nomor urut asli soal (integer), "q" dengan teks pertanyaan lengkap, "o" dengan array semua opsi jawaban (A-D / A-E, tanpa huruf A./B./C. di depan opsi), "c" dengan indeks kunci benar (0=A, 1=B, 2=C, 3=D, 4=E), dan "k" (boolean: true jika kunci jawaban tertulis di dokumen, false jika ditentukan otomatis).
-3. Format semua rumus matematika/fisika/kimia menggunakan LaTeX inline $...$ yang valid (contoh: $\\frac{1}{2}$, $\\sqrt{x^2+1}$, $H_2SO_4$, $10^{-3}$).
-4. JANGAN ubah daftar "Kunci Jawaban" menjadi soal baru. JANGAN sertakan penjelasan tambahan di luar JSON.`;
+1. Ekstrak SEMUA soal pilihan ganda pada teks/gambar TANPA MELEWATKAN SATU NOMOR PUN. Periksa urutan nomor soal dari awal sampai akhir.
+2. Jika ada teks wacana/stimulus bersama (misal "Bacalah teks berikut untuk soal nomor 3-5"), sertakan ringkasan konteks pentingnya pada masing-masing soal agar siswa bisa menjawabnya mandiri.
+3. Isi "n" dengan nomor urut asli soal (integer), "q" dengan teks pertanyaan lengkap, "o" dengan array SEMUA opsi jawaban (A-D / A-E, tanpa huruf A./B./C. di depan opsi), "c" dengan indeks kunci benar (0=A, 1=B, 2=C, 3=D, 4=E), dan "k" (boolean: true jika kunci jawaban tertulis di dokumen, false jika ditentukan otomatis).
+4. Format semua rumus matematika/fisika/kimia menggunakan LaTeX inline $...$ yang valid (contoh: $\\frac{1}{2}$, $\\sqrt{x^2+1}$, $H_2SO_4$, $10^{-3}$).
+5. JANGAN ubah daftar "Kunci Jawaban" menjadi soal baru. JANGAN sertakan teks penjelasan di luar JSON.`;
 
             const compactResponseSchema = {
                 type: 'ARRAY',
@@ -3193,6 +3377,14 @@ Aturan wajib:
             const extractedList = [];
             const seenSignatureSet = new Set();
 
+            const makeQuestionFingerprint = (qText, opts) => {
+                const cleanQ = String(qText || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                const cleanOpts = Array.isArray(opts)
+                    ? opts.map(o => String(o || '').toLowerCase().replace(/[^a-z0-9]/g, '')).join('|')
+                    : '';
+                return `${cleanQ}::${cleanOpts}`;
+            };
+
             const addExtractedItems = (items) => {
                 if (!Array.isArray(items)) return 0;
                 let added = 0;
@@ -3208,8 +3400,7 @@ Aturan wajib:
                         String(opt || '-').trim().replace(/^(?:\(?[A-Ha-h][\.\)]\s*)/, '').trim() || '-'
                     );
 
-                    // Deduplikasi cerdas berdasarkan nomor + potongan teks pertanyaan (agar soal beda bagian dengan nomor sama tidak saling menimpa)
-                    const sig = `${qNum}::${rawQ.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 48)}`;
+                    const sig = `${qNum}::${makeQuestionFingerprint(rawQ, cleanOpts)}`;
                     if (seenSignatureSet.has(sig)) return;
                     seenSignatureSet.add(sig);
 
@@ -3241,11 +3432,11 @@ Aturan wajib:
                     contents: [{
                         role: 'user',
                         parts: [{
-                            text: `Ekstrak SELURUH soal pilihan ganda dari naskah berikut (${batchLabel}) ke JSON ringkas dengan rumus LaTeX ($...$):\n\n${batchText}`
+                            text: `Ekstrak SELURUH soal pilihan ganda dari naskah berikut (${batchLabel}) ke JSON ringkas dengan rumus LaTeX ($...$). Pastikan tidak ada satu nomor soal pun yang terlewat:\n\n${batchText}`
                         }]
                     }],
                     generationConfig: {
-                        temperature: deepScan ? 0.15 : 0.05,
+                        temperature: deepScan ? 0.12 : 0.05,
                         maxOutputTokens: 8192,
                         responseMimeType: 'application/json',
                         responseSchema: compactResponseSchema
@@ -3256,24 +3447,22 @@ Aturan wajib:
                     const { items, truncated } = await callGeminiExtractChunk(apiUrl, payload, onProgress);
                     addExtractedItems(items);
 
-                    // Jika output terpotong (MAX_TOKENS) pada batch padat, pecah batch jadi 2 paruh agar soal sisanya ikut terekstrak tuntas!
-                    if (truncated && allowSplit && batchText.length > 1400) {
+                    if (truncated && allowSplit && batchText.length > 1200) {
                         const splitPoint = batchText.indexOf('\n', Math.floor(batchText.length * 0.45));
                         if (splitPoint > 200 && splitPoint < batchText.length - 200) {
                             const secondHalf = batchText.slice(splitPoint).trim();
                             if (onProgress) {
-                                onProgress(`Output ${batchLabel} padat, memindai lanjutan paruh kedua agar tidak ada soal terlewat (${extractedList.length} soal)...`);
+                                onProgress(`Output ${batchLabel} padat, memindai lanjutan paruh kedua agar 100% soal terekstrak (${extractedList.length} soal)...`);
                             }
                             await new Promise(r => setTimeout(r, 900));
                             await processTextBatch(secondHalf, `${batchLabel} (lanjutan)`, false);
                         }
                     }
                 } catch (batchErr) {
-                    // Jangan hentikan seluruh ekstraksi jika 1 batch error: coba pecah batch atau pakai parser lokal untuk bagian ini
                     if (batchErr.message.includes('API Key Gemini tidak valid')) {
                         throw batchErr;
                     }
-                    if (allowSplit && batchText.length > 1800 && !batchErr.message.includes('Batas kuota')) {
+                    if (allowSplit && batchText.length > 1600 && !batchErr.message.includes('Batas kuota')) {
                         const mid = batchText.indexOf('\n', Math.floor(batchText.length / 2));
                         if (mid > 200 && mid < batchText.length - 200) {
                             if (onProgress) onProgress(`Memecah ${batchLabel} menjadi 2 bagian lebih kecil agar stabil...`);
@@ -3284,7 +3473,6 @@ Aturan wajib:
                             return;
                         }
                     }
-                    // Fallback lokal untuk batch yang gagal agar soal yang sudah terekstrak tetap utuh
                     const localFallback = parseMCQsFromPdfLines(batchText.split('\n'));
                     if (localFallback.questions && localFallback.questions.length > 0) {
                         addExtractedItems(localFallback.questions);
@@ -3294,8 +3482,8 @@ Aturan wajib:
                 }
             };
 
-            // JALUR 1: PDF Berbasis Teks (Cepat & Hemat Kuota dengan Smart Batching)
-            if (totalExtractableChars >= 120 && questionPageEntries.length > 0) {
+            // JALUR 1: Halaman PDF Berbasis Teks (Smart Batching)
+            if (questionPageEntries.length > 0) {
                 const smartBatches = buildSmartGeminiBatches(questionPageEntries, deepScan);
                 for (let bIdx = 0; bIdx < smartBatches.length; bIdx++) {
                     const batch = smartBatches[bIdx];
@@ -3309,25 +3497,68 @@ Aturan wajib:
                         break;
                     }
 
-                    // Jeda ringan adaptif untuk API Key gratis agar terhindar dari HTTP 429 saat mengekstrak 35-50+ soal
                     if (bIdx < smartBatches.length - 1 && smartBatches.length > 2) {
-                        await new Promise(r => setTimeout(r, 1100));
+                        await new Promise(r => setTimeout(r, 1000));
+                    }
+                }
+
+                // AUTO-RESCUE PASS: Cek apakah ada nomor soal di teks PDF yang terlewat oleh Gemini!
+                if (maxLimit === 0 || extractedList.length < maxLimit) {
+                    const combinedQuestionText = questionPageEntries.map(e => e.text).join('\n\n');
+                    const expectedNums = detectExpectedQuestionNumbersInText(combinedQuestionText);
+                    const extractedNumSet = new Set(extractedList.map(q => q.questionNumber));
+                    const missingNums = expectedNums.filter(n => !extractedNumSet.has(n));
+
+                    if (missingNums.length > 0 && missingNums.length <= 20) {
+                        const rescueSnippets = extractTextSnippetsForNumbers(combinedQuestionText, missingNums);
+                        if (rescueSnippets.trim().length > 20) {
+                            if (onProgress) {
+                                onProgress(`Auto-Rescue: Menyelamatkan ${missingNums.length} soal yang terlewat (No. ${missingNums.join(', ')})...`);
+                            }
+                            await new Promise(r => setTimeout(r, 900));
+                            const rescuePayload = {
+                                systemInstruction: { parts: [{ text: systemPrompt }] },
+                                contents: [{
+                                    role: 'user',
+                                    parts: [{
+                                        text: `Beberapa soal berikut terlewat pada pemindaian awal. Ekstrak SECARA KHUSUS soal nomor ${missingNums.join(', ')} beserta seluruh opsi dan rumus LaTeX ($...$):\n\n${rescueSnippets}`
+                                    }]
+                                }],
+                                generationConfig: {
+                                    temperature: 0.05,
+                                    maxOutputTokens: 8192,
+                                    responseMimeType: 'application/json',
+                                    responseSchema: compactResponseSchema
+                                }
+                            };
+                            try {
+                                const { items: rescuedItems } = await callGeminiExtractChunk(apiUrl, rescuePayload, onProgress);
+                                addExtractedItems(rescuedItems);
+                            } catch (rescueErr) {
+                                // Fallback parser lokal khusus potongan soal terlewat
+                                const localRescued = parseMCQsFromPdfLines(rescueSnippets.split('\n'));
+                                if (localRescued.questions && localRescued.questions.length > 0) {
+                                    addExtractedItems(localRescued.questions);
+                                }
+                            }
+                        }
                     }
                 }
             }
 
-            // JALUR 2: PDF Hasil Scan / Gambar (Render 2 halaman per batch ke JPEG agar 35+ soal tidak terpotong)
-            if (extractedList.length === 0) {
+            // JALUR 2 (HYBRID VISION): Pindai halaman yang berupa gambar/scan (sparseScanPages) ATAU jika jalur teks belum menghasilkan soal
+            const pagesToVisionScan = extractedList.length === 0 ? targetPages : sparseScanPages;
+            if (pagesToVisionScan.length > 0 && (maxLimit === 0 || extractedList.length < maxLimit)) {
                 const visionBatchSize = deepScan ? 1 : 2;
                 const visionGroups = [];
-                for (let i = 0; i < targetPages.length; i += visionBatchSize) {
-                    visionGroups.push(targetPages.slice(i, i + visionBatchSize));
+                for (let i = 0; i < pagesToVisionScan.length; i += visionBatchSize) {
+                    visionGroups.push(pagesToVisionScan.slice(i, i + visionBatchSize));
                 }
 
                 for (let gIdx = 0; gIdx < visionGroups.length; gIdx++) {
                     const pageGroup = visionGroups[gIdx];
                     if (onProgress) {
-                        onProgress(`Memindai PDF scan halaman ${pageGroup.join(', ')} (${gIdx + 1}/${visionGroups.length}) • ${extractedList.length} soal...`);
+                        onProgress(`Memindai visual halaman ${pageGroup.join(', ')} (${gIdx + 1}/${visionGroups.length}) • ${extractedList.length} soal...`);
                     }
                     const imageParts = await renderPdfPagesToJpegParts(pdf, pageGroup);
                     if (imageParts.length === 0) continue;
@@ -3337,7 +3568,7 @@ Aturan wajib:
                         contents: [{
                             role: 'user',
                             parts: [
-                                { text: `Ekstrak SELURUH soal pilihan ganda dari gambar halaman PDF (${pageGroup.join(', ')}) ini ke JSON ringkas dengan rumus LaTeX ($...$).` },
+                                { text: `Ekstrak SELURUH soal pilihan ganda dari gambar halaman PDF (${pageGroup.join(', ')}) ini ke JSON ringkas dengan rumus LaTeX ($...$). Jangan lewatkan satu soal pun.` },
                                 ...imageParts
                             ]
                         }],
@@ -3362,7 +3593,7 @@ Aturan wajib:
                         break;
                     }
                     if (gIdx < visionGroups.length - 1) {
-                        await new Promise(r => setTimeout(r, 1200));
+                        await new Promise(r => setTimeout(r, 1100));
                     }
                 }
             }
@@ -3383,8 +3614,7 @@ Aturan wajib:
             if (!selectedPdfFile) {
                 return showToast('Pilih file PDF terlebih dahulu untuk di-regenerate.', 'warning');
             }
-            const modeSelect = document.getElementById('pdf-import-mode');
-            if (modeSelect) modeSelect.value = 'replace';
+            // Jangan ubah dropdown #pdf-import-mode ke 'replace' agar soal dari halaman sebelumnya tetap aman & tidak hilang!
             generateQuizFromPDF(true);
         }
 
@@ -3395,7 +3625,7 @@ Aturan wajib:
             if (!selectedPdfFile) return showToast('Pilih file PDF soal pilihan ganda terlebih dahulu!', 'warning');
 
             const maxLimit = parseInt(document.getElementById('ai-num-questions').value, 10) || 0;
-            const importMode = isRegenerate ? 'replace' : document.getElementById('pdf-import-mode').value;
+            const importMode = document.getElementById('pdf-import-mode').value || 'append';
             const pageRangeRaw = (document.getElementById('pdf-page-range')?.value || '').trim();
             const loadingBox = document.getElementById('pdf-loading-box');
             const loadingText = document.getElementById('pdf-loading-text');
@@ -3422,7 +3652,7 @@ Aturan wajib:
                     : `halaman ${pageRangeRaw}`;
 
                 loadingText.textContent = isRegenerate
-                    ? `Menjalankan Regenerate Ulang pada ${pageLabel} (1 halaman/batch)...`
+                    ? `Menjalankan Deep-Scan pada ${pageLabel} (soal sebelumnya tetap aman)...`
                     : `Gemini AI sedang membaca ${pageLabel} & menyiapkan ekstraksi...`;
 
                 let extractedQuestions = [];
@@ -3454,17 +3684,40 @@ Aturan wajib:
                     ? extractedQuestions.slice(0, maxLimit)
                     : extractedQuestions;
 
-                if (importMode === 'replace') {
+                // Hanya hapus soal lama jika user secara eksplisit memilih "Ganti Semua Soal Lama" DAN tidak sedang ekstrak bertahap saat mode append
+                if (importMode === 'replace' && !isRegenerate) {
                     quiz.questions = [];
                 }
 
+                const existingCountBefore = quiz.questions.length;
+                // Siapkan set sidik jari lengkap (pertanyaan + opsi) agar dua soal dengan kalimat pembuka sama tidak pernah salah dianggap duplikat
+                const buildFingerprint = (qText, opts) => {
+                    const cleanQ = String(qText || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                    const cleanOpts = Array.isArray(opts)
+                        ? opts.map(o => String(o || '').toLowerCase().replace(/[^a-z0-9]/g, '')).join('|')
+                        : '';
+                    return `${cleanQ}::${cleanOpts}`;
+                };
+                const existingQNormSet = new Set(
+                    quiz.questions.map(eq => buildFingerprint(eq.question, eq.options))
+                );
+
                 let matchedKeysCount = 0;
                 let matchedImagesCount = 0;
+                let newlyAddedCount = 0;
+                let skippedDuplicateCount = 0;
 
                 loadingText.textContent = `Memindai & mengekstrak gambar/grafik pada ${pageLabel}...`;
                 const extractedImagesMap = await extractQuestionImagesFromPDF(selectedPdfFile, selectedPages);
 
                 finalQuestions.forEach((gq, i) => {
+                    const normKey = buildFingerprint(gq.question, gq.options);
+                    if (normKey && existingQNormSet.has(normKey)) {
+                        skippedDuplicateCount++;
+                        return;
+                    }
+                    if (normKey) existingQNormSet.add(normKey);
+
                     if (gq.hasDetectedKey) matchedKeysCount++;
                     const qNum = Number(gq.questionNumber) || (i + 1);
                     const qImg = extractedImagesMap.get(qNum) || '';
@@ -3477,6 +3730,7 @@ Aturan wajib:
                         options: gq.options,
                         correctIndex: gq.correctIndex
                     });
+                    newlyAddedCount++;
                 });
 
                 saveLocalState();
@@ -3486,13 +3740,16 @@ Aturan wajib:
 
                 if (regenBtn) regenBtn.classList.remove('hidden');
 
-                const engineLabel = usedGemini ? 'Gemini AI (Auto-LaTeX)' : 'Parser Lokal';
-                const keyInfo = matchedKeysCount > 0
-                    ? `${matchedKeysCount} kunci jawaban dicocokkan`
-                    : `Kunci jawaban ditentukan otomatis`;
-                const imgInfo = matchedImagesCount > 0 ? ` • ${matchedImagesCount} gambar soal terekstrak` : '';
+                const engineLabel = usedGemini ? 'Gemini AI' : 'Parser Lokal';
+                const startNo = existingCountBefore + 1;
+                const endNo = quiz.questions.length;
+                const rangeInfo = newlyAddedCount > 0
+                    ? `Dilanjutkan No. ${startNo}${endNo > startNo ? '–' + endNo : ''} (Total ${endNo} soal)`
+                    : `Semua ${skippedDuplicateCount} soal sudah ada di kuis (Total ${endNo} soal)`;
+                const keyInfo = matchedKeysCount > 0 ? ` • ${matchedKeysCount} kunci cocok` : '';
+                const imgInfo = matchedImagesCount > 0 ? ` • ${matchedImagesCount} gambar` : '';
 
-                showToast(`[${engineLabel}] Berhasil mengonversi ${finalQuestions.length} soal dari ${pageLabel}! (${keyInfo}${imgInfo})`, 'success');
+                showToast(`[${engineLabel}] +${newlyAddedCount} soal baru dari ${pageLabel}! ${rangeInfo}${keyInfo}${imgInfo}`, newlyAddedCount > 0 ? 'success' : 'info');
                 syncAllToGoogleSheets(true);
             } catch (err) {
                 console.error('PDF extract error:', err);
@@ -3887,6 +4144,7 @@ Aturan wajib:
             if (appState.quizzes.length === 0) {
                 select.innerHTML = `<option value="">-- Belum ada paket quiz --</option>`;
                 document.getElementById('target-quiz-q-count').textContent = '0';
+                updatePdfContinuationHint();
                 renderAdminQuestions();
                 return;
             }
@@ -3913,6 +4171,7 @@ Aturan wajib:
             } else {
                 if (countEl) countEl.textContent = '0';
             }
+            updatePdfContinuationHint();
             renderAdminQuestions();
         }
 
@@ -5221,7 +5480,7 @@ Aturan wajib:
                 };
             });
 
-            const score = Math.round((correctCount / qList.length) * 100);
+            const score = qList.length > 0 ? Math.round((correctCount / qList.length) * 100) : 0;
             const recapEntry = {
                 id: 'REC-' + Date.now(),
                 timestamp: new Date().toLocaleString('id-ID'),
@@ -5405,10 +5664,10 @@ Aturan wajib:
                     <td class="py-3 px-4 text-center">
                         <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleSelectRecap(${idx}, this.checked)" class="w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500 cursor-pointer" title="Pilih siswa ini">
                     </td>
-                    <td class="py-3 px-4 text-xs text-slate-500">${r.timestamp}</td>
-                    <td class="py-3 px-4 font-semibold text-slate-900">${r.studentName}</td>
-                    <td class="py-3 px-4 text-slate-600">${r.studentClass}</td>
-                    <td class="py-3 px-4 text-slate-700">${r.quizTitle}</td>
+                    <td class="py-3 px-4 text-xs text-slate-500">${escapeHtmlSafe(r.timestamp)}</td>
+                    <td class="py-3 px-4 font-semibold text-slate-900">${escapeHtmlSafe(r.studentName)}</td>
+                    <td class="py-3 px-4 text-slate-600">${escapeHtmlSafe(r.studentClass)}</td>
+                    <td class="py-3 px-4 text-slate-700">${escapeHtmlSafe(r.quizTitle)}</td>
                     <td class="py-3 px-4 text-center font-medium">${r.correctCount} / ${r.totalQuestions}</td>
                     <td class="py-3 px-4 text-center">
                         <span class="px-2 py-0.5 rounded-full text-xs font-bold ${vioCount > 0 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600'}">
@@ -5911,20 +6170,27 @@ Aturan wajib:
         async function fetchFromGoogleSheets(silent = false) {
             if (!appState.gsUrl) return;
             try {
-                const res = await fetch(`${appState.gsUrl}?action=getAll`);
+                const res = await fetch(`${appState.gsUrl}?action=getAll&t=${Date.now()}`);
                 const data = await res.json();
                 if (data.status === 'success') {
-                    if (data.quizzes && data.quizzes.length > 0) {
-                        appState.quizzes = data.quizzes;
+                    if (Array.isArray(data.quizzes) && data.quizzes.length > 0) {
+                        appState.quizzes = data.quizzes.map(q => ({
+                            id: String(q.id || ''),
+                            title: String(q.title || 'Paket Quiz'),
+                            description: String(q.description || ''),
+                            duration: Number(q.duration) || 15,
+                            token: String(q.token || '').trim().toUpperCase(),
+                            questions: Array.isArray(q.questions) ? q.questions : []
+                        }));
                     }
-                    if (data.recaps) {
-                        appState.recaps = data.recaps.reverse();
+                    if (Array.isArray(data.recaps)) {
+                        appState.recaps = data.recaps.slice().reverse();
                     }
                     if (Array.isArray(data.activeSessions)) {
-                        appState.activeSessions = data.activeSessions.reverse();
+                        appState.activeSessions = data.activeSessions.slice().reverse();
                     }
                     if (Array.isArray(data.violationLogs)) {
-                        appState.violationLogs = data.violationLogs.reverse();
+                        appState.violationLogs = data.violationLogs.slice().reverse();
                     }
                     if (data.securitySettings) {
                         appState.securitySettings = data.securitySettings;
@@ -6004,6 +6270,7 @@ Aturan wajib:
             deleteQuestion,
             deleteAllQuestionsInQuiz,
             handlePdfFileSelect,
+            advancePdfPageRange,
             generateQuizFromPDF,
             regenerateQuizFromPDF,
             refreshStudentQuizzes,
